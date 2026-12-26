@@ -72,7 +72,7 @@ details{margin-top:14px}summary{cursor:pointer;min-height:32px;color:var(--yel)}
 <form id="joinF" class="row"><label class="f1 code">Room code<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button id="join" class="alt" disabled>Join</button></form></div>
 <div id="soloP" hidden><div class="seg" id="mode"><button data-v="potato">Hot Bomb</button><button data-v="tag">Tag</button><button data-v="free">Free play</button></div><p id="lead"></p>
 <div class="seg maps" id="smap"></div><div id="opts"><fieldset class="seg" id="bots"><legend>Bots</legend><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></fieldset><fieldset class="seg" id="skill"><legend>Bot skill</legend><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></fieldset><div class="seg fz" id="fuseS"></div><div class="seg fl" id="hideS"><span>Hiding</span><button data-k="hide">Reveal after 4 seconds</button></div><div class="seg fl" id="flyS"><span>Flies can</span><button data-k="buzz">Nudge toys</button><button data-k="spot">Light up toys</button></div></div>
-<div class="row"><button id="go" class="big" disabled>Loading</button></div></div><p id="note" role="status"></p><div class="toys"><span>Your toy</span><div class="seg" id="toyH"></div></div><details><summary>Controls</summary><dl id="help"></dl></details></section>
+<div class="row"><button id="go" class="big" disabled>Loading</button></div></div><p id="note" role="status"></p><div class="toys"><span>Your toy</span><div class="seg" id="toyH"></div></div><div class="seg fl" id="gfx"><span>Graphics</span><button data-v="low">Low</button><button data-v="high">High</button></div><details><summary>Controls</summary><dl id="help"></dl></details></section>
 <section id="room" hidden><h2><span id="rcode"></span></h2><div class="row t0"><button id="copy" class="alt">Copy invite link</button><button id="rleave" class="alt">Leave</button></div>
 <ul id="who"></ul><div class="toys"><span>Your toy</span><div class="seg" id="toyR"></div></div><fieldset id="rset"><div class="seg" id="rmode"><button data-v="potato">Hot Bomb</button><button data-v="tag">Tag</button></div><div class="seg" id="rbots"><span>Bots</span><button data-v="0">0</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button></div><div class="seg" id="rskill"><span>Bot skill</span><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div><div class="seg fz" id="fuseR"></div><div class="seg fl" id="hideR"><span>Hiding</span><button data-k="hide">Reveal after 4 seconds</button></div><div class="seg fl" id="flyR"><span>Flies can</span><button data-k="buzz">Nudge toys</button><button data-k="spot">Light up toys</button></div></fieldset><div class="mapbox"><div class="seg" id="rpick"><span>Map choice</span><button data-v="host">Host</button><button data-v="vote">Vote</button></div><div class="seg maps" id="rmap"></div></div>
 <div class="row"><button id="rstart" class="big">Start</button></div><p id="rnote" role="status"></p></section>
@@ -89,6 +89,7 @@ import { makeKit } from './kit.js';
 import { TOYS, makeToys } from './toys.js';
 import { buildMap } from './room.js';
 import { makeFx } from './fx.js';
+import { makeLook } from './look.js';
 const $ = id => document.getElementById(id), T = S.T;
 const isTouch = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('touch');
 let touch = isTouch; const setTouch = v => { touch = v; document.body.classList.toggle('touch', v); help(); };
@@ -105,22 +106,24 @@ catch { $('go').textContent = "Couldn't load, refresh to retry"; throw 0; }
 const canvas = $('c'), scene = new THREE.Scene();
 let R; try { R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch { $('go').textContent = '3D is turned off in this browser'; throw 0; }
-let ratio = Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 1.75);
-R.shadowMap.enabled = true; R.shadowMap.type = isTouch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+// graphics: phones start on Low, computers on High, and anyone can switch
+let gfx = ''; try { gfx = localStorage.getItem('toytag-gfx') || ''; } catch {} const low = gfx ? gfx === 'low' : isTouch;
+let ratio = Math.min(devicePixelRatio || 1, isTouch ? 1.5 : low ? 1.25 : 1.75);
+R.shadowMap.enabled = true; R.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
 scene.background = new THREE.Color('#2f7f88');
 const cam = new THREE.PerspectiveCamera(65, 1, .08, 90);
-function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(ratio, Math.sqrt((isTouch ? 1.3e6 : 2.1e6) / (w * h)))); // very large screens get a sharpness limit
+function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(ratio, Math.sqrt((low ? 1.3e6 : 2.1e6) / (w * h)))); // very large screens get a sharpness limit
   R.setSize(w, h, false); cam.aspect = w / h; if (cam.view) { cam.view.enabled = false; } cam.fov = w < h ? 78 : 65; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 await Promise.race([document.fonts?.load('40px "Lilita One"').catch(() => {}), new Promise(r => setTimeout(r, 1500))]); // block letters need the font
-const kit = makeKit(THREE), { mat, mesh } = kit,  fx = makeFx(THREE, kit, scene, isTouch, calm), toyView = makeToys(THREE, kit, scene);
+const kit = makeKit(THREE), { mat, mesh } = kit,  fx = makeFx(THREE, kit, scene, low, calm), art = makeLook(THREE, low), toyView = makeToys(THREE, kit, scene, art);
 // maps are built the first time they are needed, then kept
 const worlds = {}; let room = null, mapId = '';
 function setWorld(id) {
-  if (!MAPS[id]) id = 'bedroom'; S.useMap(id, 0); if (mapId === id) return; mapId = id; if (!worlds[id]) worlds[id] = buildMap(id, THREE, kit, scene, R, isTouch); for (const k in worlds) worlds[k].root.visible = k === id;
-  room = worlds[id]; scene.fog = room.fog; scene.background = room.bg; stars.forEach((s, i) => { const [x, y, z] = MAPS[id].stars[i]; s.m.position.set(x, y, z); s.y = y; }); fx.clear();
+  if (!MAPS[id]) id = 'bedroom'; S.useMap(id, 0); if (mapId === id) return; mapId = id; if (!worlds[id]) worlds[id] = buildMap(id, THREE, kit, scene, R, low, art); for (const k in worlds) worlds[k].root.visible = k === id;
+  room = worlds[id]; art.use(room.shade, room.tint); scene.fog = room.fog; scene.background = room.bg; stars.forEach((s, i) => { const [x, y, z] = MAPS[id].stars[i]; s.m.position.set(x, y, z); s.y = y; }); fx.clear();
 }
 const navLoads = {}, loadNav = id => hasNav(id) ? Promise.resolve() : navLoads[id] ??= fetch(`./nav/${id}.json`).then(r => r.json()).then(n => setNav(id, n)).catch(e => { delete navLoads[id]; throw e; });
 
@@ -190,6 +193,7 @@ function menu() { for (const k of ['mode', 'bots', 'skill']) for (const b of $(k
 for (const k of ['mode', 'bots', 'skill']) $(k).onclick = e => { const v = e.target.dataset.v; if (v) { cfg[k] = v; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} } };
 $('smap').onclick = e => { const v = e.target.dataset.v; if (!v) return; cfg.map = v; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} if (MAPS[v]) { setWorld(v); lobby(); } };
 $('fuseS').onclick = e => { const v = e.target.dataset.v; if (v === undefined) return; cfg.fuse = +v; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} };
+for (const b of $('gfx').querySelectorAll('button')) { b.setAttribute('aria-pressed', (b.dataset.v === 'low') === low); b.onclick = () => { if ((b.dataset.v === 'low') === low) return; try { localStorage.setItem('toytag-gfx', b.dataset.v); } catch {} location.reload(); }; }
 $('flyS').onclick = $('hideS').onclick = e => { const k = e.target.dataset.k; if (k) { cfg[k] = !cfg[k]; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} } };
 function resume() { ac ??= window.AudioContext ? new AudioContext() : null; ac?.resume?.(); playing = true; document.body.classList.add('play'); show(''); $('top').hidden = false; $('keys').hidden = false; document.activeElement?.blur?.(); ui(); if (!touch) lock(); }
 function halt(id) { playing = false; document.body.classList.remove('play'); for (const k in keys) keys[k] = 0; for (const k in held) held[k] = 0; stickEnd(); lookId = null; $('keys').hidden = true; show(id); document.exitPointerLock?.(); }
@@ -356,6 +360,9 @@ function pose(a, x, y, z, dt) {
   for (const [e, r] of [['la', la], ['ra', ra], ['ll', ll], ['rl', rl]]) q[e].rotation.x += (r - q[e].rotation.x) * k;
   q.b.rotation.y = 0; if (v.hit > 0) { v.hit -= dt; const h = Math.min(1, 1 - v.hit / .32), w = Math.sin(h * Math.PI); if (p.it && match?.mode === 'potato') { q.la.rotation.x = q.ra.rotation.x = -2.95 + 1.7 * w; tilt = .45 * w; } else { q.ra.rotation.x = -2.7 + h * 2.9; q.b.rotation.y = .7 * Math.cos(h * Math.PI); tilt = .25 * w; } }
   v.tilt += (tilt - v.tilt) * k; q.b.rotation.x = v.tilt; q.b.position.y = p.ground ? Math.abs(s) * n * .06 : 0; q.head.rotation.z = s * n * .06 + (p.it ? Math.sin(now * 30) * p.heat * .12 : 0);
+  { const i = actors.indexOf(a), I = match ? match.it : -1, h = actors[I], over = match?.phase === 'over' && match.players[i].rank === 1; let t = I >= 0 && h !== a ? h : null, d = 99; if (h === a) for (const o of actors) { const e = o !== a && o.p.mode === 'toy' ? Math.hypot(o.p.x - x, o.p.z - z) : 99; if (e < d) { d = e; t = o; } } else if (t) d = Math.hypot(t.p.x - x, t.p.z - z);
+    if (v.was === a && h && h !== a) v.joy = 1.3; v.was = h; v.joy = Math.max(0, v.joy - dt); const r = t && d < 14 ? Math.atan2(t.p.x - x, t.p.z - z) - p.face : Math.sin(now * .7 + i * 2) * .5, bad = h === a ? Math.max(0, (p.heat - .6) * 2.5) : t ? Math.max(0, 1 - d / 7) : 0;
+    v.feel(dt, { fear: over ? 0 : bad, mad: h === a ? 1 - bad : 0, joy: over || v.joy ? 1 : 0, open: over ? .8 : v.hit > 0 ? 1 : v.joy ? .9 : bad > .45 ? bad : !p.ground && p.vy > 3 ? .6 : 0, x: Math.max(-1, Math.min(1, Math.sin(r) * 1.3)), y: t ? Math.max(-1, Math.min(1, (t.p.y - y) / 4)) : 0 }); }
   v.m.emissiveIntensity = p.it ? p.heat * (.35 + .25 * Math.sin(now * (6 + p.heat * 22))) : 0;
 }
 // a fly between the camera and your toy turns see-through, so it can never hide you
@@ -400,7 +407,7 @@ function draw(dt) {
 let rainT = 0, swung = false;
 function finale(dt, side) {
   spud.visible = arrow.visible = blob.visible = false; for (const a of actors) { a.v.g.visible = a.f.g.visible = a.halo.visible = false; if (a.tag) a.tag.visible = false; }
-  const [ox, oy, oz] = S.M.podium; podiumOn.forEach((a, i) => { const [x, h, z] = room.steps[i], v = a.v, q = v.parts, w = now * (i ? 5 : 8) + i, up = i ? 0 : Math.abs(Math.sin(w)) * .45; v.g.visible = true; v.g.position.set(x, h + up, z); v.g.rotation.y = i ? Math.sin(w * .5) * .25 : Math.sin(now * 1.6) * .7; v.g.scale.set(1, 1 + (i ? Math.sin(w * 2) * .03 : (up - .2) * .15), 1); v.m.emissiveIntensity = 0; q.key.rotation.z += dt * 5; q.b.rotation.set(0, 0, Math.sin(w) * (i ? .08 : .14)); q.b.position.y = 0; q.head.rotation.z = Math.sin(w + 1) * .12;
+  const [ox, oy, oz] = S.M.podium; podiumOn.forEach((a, i) => { const [x, h, z] = room.steps[i], v = a.v, q = v.parts, w = now * (i ? 5 : 8) + i, up = i ? 0 : Math.abs(Math.sin(w)) * .45; v.g.visible = true; v.g.position.set(x, h + up, z); v.g.rotation.y = i ? Math.sin(w * .5) * .25 : Math.sin(now * 1.6) * .7; v.g.scale.set(1, 1 + (i ? Math.sin(w * 2) * .03 : (up - .2) * .15), 1); v.m.emissiveIntensity = 0; q.key.rotation.z += dt * 5; v.feel(dt, { joy: 1, open: i ? .25 : .8 + Math.sin(w * 2) * .2, x: Math.sin(now * .9 + i) * .6 }); q.b.rotation.set(0, 0, Math.sin(w) * (i ? .08 : .14)); q.b.position.y = 0; q.head.rotation.z = Math.sin(w + 1) * .12;
     const c = i ? -1.1 + Math.sin(w * 2) * .35 : -2.7 + Math.sin(w * 2) * .35; q.la.rotation.x = c; q.ra.rotation.x = i ? c : -2.7 - Math.sin(w * 2) * .35; q.ll.rotation.x = i ? 0 : up; q.rl.rotation.x = i ? 0 : -up; if (a.tag) { a.tag.visible = true; a.tag.position.set(x, h + up + 1.65, z); } });
   if ((rainT -= dt) < 0) { rainT = .16; fx.confetti(5, ox + (Math.random() - .5) * 7, oy + 6.4, oz + (Math.random() - .5) * 3, 1.5, 0); }
   const s = Math.sin(now * .3) * (side ? .22 : .1), d = side ? 6.5 : 7.9; cam.position.set(ox + Math.sin(s) * d, oy + 2.7, oz + Math.cos(s) * d); cam.rotation.set(-.12, s, 0, 'YXZ');
