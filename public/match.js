@@ -1,15 +1,16 @@
 // Round rules for Tag and Hot Potato. Runs in the browser now and on the multiplayer server later.
-import { step, makePlayer, buzz, mark, rayDist, trainBump, useMap, M, T, TICK } from './sim.js';
+import { step, makePlayer, buzz, mark, rayDist, trainBump, useMap, inGrass, mow, setCut, M, T, TICK } from './sim.js';
 import { botInput, brain, flood, nearest, nav, useNav, SKILL } from './bots.js';
-export const RULES = { reach: 2.1, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3 };
+export const RULES = { reach: 2.1, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3, hide: 4, rest: 3, spot: 2.6 }; // hide: seconds before a hider is revealed, rest: seconds to be able to hide again, spot: how far counts as moving on
 export class Match {
-  constructor({ mode, players, skill = 'normal', fly = {}, map = 'bedroom' }) {
+  constructor({ mode, players, skill = 'normal', fly = {}, map = 'bedroom', hide = true }) {
+    this.hide = hide !== false; this.cut = {};
     this.map = map; useMap(map, 0); useNav();
     this.fly = { buzz: fly.buzz !== false, spot: fly.spot !== false }; // what the host lets flies do
     Object.assign(this, { mode, skill: SKILL[skill], time: 0, phase: 'count', t: RULES.count, it: -1, last: -1, lastT: 0, stun: 0, fuse: 0, fuseMax: 1, left: RULES.tagTime, ev: [], fl: null, flT: 0, hist: [], lag: {} });
     const spots = nav().n.filter(n => n[1] === 0 && Math.hypot(n[0], n[2]) > 3 && !(M.train && Math.abs(Math.hypot(n[0] - M.train.x, n[2] - M.train.z) - M.train.r) < 1.4) && !(M.holes || []).some(h => Math.hypot(h[0] - n[0], h[1] - n[2]) < 2.5)), used = [];
     this.players = players.map((q, id) => { let best = spots[0], bd = -1; for (let i = 0; i < 30; i++) { const s = spots[Math.random() * spots.length | 0], d = used.length ? Math.min(...used.map(u => Math.hypot(u[0] - s[0], u[2] - s[2]))) : 9; if (d > bd && Math.hypot(s[0], s[2]) < 19) { bd = d; best = s; } }
-      used.push(best); const p = makePlayer(best[0], best[1], best[2]); p.face = Math.atan2(-p.x, -p.z); return { ...q, id, p, alive: true, itTime: 0, rank: 0, brain: brain(), want: '' }; });
+      used.push(best); const p = makePlayer(best[0], best[1], best[2]); p.face = Math.atan2(-p.x, -p.z); return { ...q, id, p, alive: true, itTime: 0, rank: 0, brain: brain(), want: '', hide: 0, bare: false, ax: best[0], ay: best[1], az: best[2] }; });
   }
   get waiting() { return this.phase !== 'play'; }
   itPlayer() { return this.players[this.it] || null; }
@@ -53,13 +54,18 @@ export class Match {
       const l = Math.hypot(x, y, z) || 1; if (rayDist({ x: p.x, y: p.y + .6, z: p.z }, { x: x / l, y: y / l, z: z / l }, l, 0) < l - .01) continue; best = o; bd = d; bx = x / (d || 1); bz = z / (d || 1); }
     if (!best) return; const h = p.heat; p.swing = 0; this.give(best, i); if (this.mode === 'potato') best.p.heat = h; best.p.vx += bx * 7; best.p.vz += bz * 7; best.p.vy = Math.max(best.p.vy, 5); best.p.ground = false;
   }
+  // nobody can hide for long: too long in the grass or in one spot and everyone can see you, until you have been on the move
+  watch(o) { const p = o.p; if (!this.hide || !o.alive || o.id === this.it) { o.hide = 0; o.bare = false; o.ax = p.x; o.ay = p.y; o.az = p.z; return; }
+    const grass = inGrass(p), moved = Math.hypot(p.x - o.ax, p.z - o.az) > RULES.spot || Math.abs(p.y - o.ay) > 2; if (moved) { o.ax = p.x; o.ay = p.y; o.az = p.z; o.still = 0; } else o.still = (o.still || 0) + TICK;
+    if (grass || o.still > .6) o.hide = Math.min(RULES.hide, o.hide + TICK); else o.hide = Math.max(0, o.hide - TICK * RULES.hide / RULES.rest); if (o.hide >= RULES.hide) o.bare = true; else if (!o.hide) o.bare = false; }
   // inputs: { playerId: input, or a list of 0 to 2 inputs when a connection is uneven } for real people; bots fill in their own
   step(inputs) {
-    this.ev = []; this.time += TICK; useMap(this.map, this.time); if (useNav() !== this.navWas) { this.navWas = nav(); this.fl = null; } this.lastT = Math.max(0, this.lastT - TICK); this.stun = Math.max(0, this.stun - TICK);
+    this.ev = []; this.time += TICK; useMap(this.map, this.time); setCut(this.cut); if (useNav() !== this.navWas) { this.navWas = nav(); this.fl = null; } this.lastT = Math.max(0, this.lastT - TICK); this.stun = Math.max(0, this.stun - TICK);
     if (this.phase === 'count' || this.phase === 'gap') { this.t -= TICK; if (this.t <= 0) this.begin(); }
     const still = { x: 0, z: 0, y: 0, jump: false };
     for (const o of this.players) { const frozen = this.phase === 'count' || (o.id === this.it && this.stun > 0) || (this.phase === 'over' && o.bot);
       const inp = o.bot ? (frozen ? still : botInput(this, o)) : inputs[o.id] || still; let ev = ''; for (const i of Array.isArray(inp) ? inp : [inp]) { step(o.p, frozen ? still : i); ev ||= o.p.ev; } o.p.ev = ev; if (o.want) { this.trick(o, o.want); o.want = ''; } }
+    for (const o of this.players) { const s = o.p.swing > 0; if (s && !o.swung && o.alive) { const c = mow(o.p, this.time); if (c.length) this.ev.push({ k: 'cut', who: o.id, c, t: this.time }); } o.swung = s; if (this.phase === 'play' || this.phase === 'gap') this.watch(o); }
     if (this.phase !== 'count') for (const o of this.players) if (trainBump(o.p, this.time)) this.ev.push({ k: 'bump', who: o.id });
     this.hist.push(this.players.map(o => ({ x: o.p.x, y: o.p.y, z: o.p.z }))); if (this.hist.length > 20) this.hist.shift();
     if (this.phase === 'play' || this.phase === 'gap') for (const o of this.players) if (o.alive && o.p.swing > 0) this.swat(o);

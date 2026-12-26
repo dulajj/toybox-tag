@@ -20,7 +20,14 @@ export function useMap(id, t) { M = MAPS[id] || MAPS.bedroom; boxes = M.boxes; R
 export function waterAt(w, t) { let u = t - w.wait; if (u < 0) return { y: 0, on: 'dry' }; u %= w.rise + w.full + w.drain + w.dry; const e = k => k * k * (3 - 2 * k); if (u < w.rise) return { y: w.high * e(u / w.rise), on: 'rise' }; u -= w.rise; if (u < w.full) return { y: w.high, on: 'full' }; u -= w.full; if (u < w.drain) return { y: w.high * (1 - e(u / w.drain)), on: 'drain' }; return { y: 0, on: 'dry' }; }
 export const padAt = (d, t) => { if (d.always) return { on: true, heat: 0 }; const u = ((t - d.off) % d.period + d.period) % d.period; return { on: u < d.on, heat: Math.max(0, 1 - (d.period - u) / 1.6) }; }; // heat: 0..1 warning just before it fires
 export const bubbleAt = (m, t) => Math.floor(t / 7) % m.bubbles.length;
-export const inGrass = p => !!M.grass && p.y < .8 && M.grass.some(g => p.x > g[0] && p.x < g[1] && p.z > g[2] && p.z < g[3]);
+// Tall grass: a hit cuts it, one square at a time, and it grows back. cut: { square: time it was cut }, kept by each round.
+export const GROW = 15; export let cut = {}; export const setCut = c => { cut = c || {}; };
+export const square = (x, z) => Math.floor(x + ROOM.x) + Math.floor(z + ROOM.z) * ROOM.x * 2;
+const patch = (x, z) => !!M.grass && M.grass.some(g => x > g[0] && x < g[1] && z > g[2] && z < g[3]);
+export const inGrass = p => p.y < .8 && patch(p.x, p.z) && !(clock - cut[square(p.x, p.z)] < GROW - 1);
+export function mow(p, t) { // squares cut by one swing: a fan in front of the toy
+  const out = []; if (!M.grass || p.y > 1.2) return out; const a = p.aim, f = p.face;
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const x = Math.floor(p.x) + i + .5, z = Math.floor(p.z) + j + .5; if (!patch(x, z)) continue; const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1; if (d > 2.9 || d > .95 && Math.max(dx * Math.sin(a) + dz * Math.cos(a), dx * Math.sin(f) + dz * Math.cos(f)) / d < .25) continue; const q = square(x, z); if (!(t - cut[q] < GROW - 1)) out.push(q); cut[q] = Math.round(t * 10) / 10; } return out; }
 
 const SIZE = { toy: [.36, 1.15], fly: [.22, .4] };
 export function makePlayer(x, y, z) {

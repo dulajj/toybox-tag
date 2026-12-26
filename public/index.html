@@ -38,15 +38,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <button id="bHit" class="t" style="--r:134px;--b:34px">Hit</button>
 <button id="bUp" class="f" style="--r:22px;--b:112px">Up</button><button id="bDown" class="f" style="--r:22px;--b:30px">Down</button>
 <button id="bBuzz" class="f" style="--r:102px;--b:30px">Buzz</button><button id="bSpot" class="f" style="--r:102px;--b:112px">Spot</button></div>
-<div id="fuse" hidden><i></i></div><div id="board" hidden></div><div id="edge"></div><div id="ptr" hidden><b></b><span></span></div>
+<div id="fuse" hidden><i></i></div><div id="board" hidden></div><div id="hide" hidden><span></span><div><i></i></div></div><div id="edge"></div><div id="ptr" hidden><b></b><span></span></div>
 <style>
-body:not(.play) :is(#top,#board,#fuse,#edge,#ptr,#say){visibility:hidden}
+body:not(.play) :is(#top,#board,#hide,#fuse,#edge,#ptr,#say){visibility:hidden}
 #fuse{position:fixed;top:calc(16px + var(--st));left:50%;width:min(30vw,300px);margin-left:calc(min(30vw,300px)/-2);height:22px;border-radius:12px;background:#2b1a10cc;padding:4px;pointer-events:none}
 #fuse i{display:block;height:100%;width:100%;border-radius:8px;background:var(--yel);transform-origin:left}
 #board{position:fixed;left:calc(12px + var(--sl));top:calc(68px + var(--st));display:grid;gap:4px;font-size:14px;pointer-events:none}
 #board div{display:flex;align-items:center;gap:7px;background:#2b1a1099;color:#fff;border-radius:10px;padding:3px 10px 3px 7px}#board i{width:12px;height:12px;border-radius:50%;flex:none}#board b{margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums}
 #board .it{background:var(--red)}#board .out{opacity:.5;text-decoration:line-through}
-#edge{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 9vmin 1vmin #ff3b1fcc}
+#hide{position:fixed;left:50%;bottom:calc(66px + var(--sb));width:200px;margin-left:-100px;text-align:center;color:#fff;font-size:15px;text-shadow:0 2px 0 #0008;pointer-events:none}#hide div{height:12px;border-radius:7px;background:#2b1a10cc;padding:3px;margin-top:3px}#hide i{display:block;height:100%;border-radius:4px;background:#8be07a;transform-origin:left}#hide.bare{color:#ffd0a0}#hide.bare i{background:#ff7a2e}.touch #hide{bottom:calc(14px + var(--sb));width:150px;margin-left:-75px}#edge{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 9vmin 1vmin #ff3b1fcc}
 #ptr{position:fixed;left:0;top:0;pointer-events:none;width:0;height:0}#ptr b{position:absolute;left:-13px;top:-13px;border:13px solid transparent;border-left:22px solid var(--red);filter:drop-shadow(0 2px 0 #0006)}#ptr span{position:absolute;transform:translate(-50%,16px);color:#fff;font-size:14px;text-shadow:0 2px 0 #0009;white-space:nowrap}
 #menu{position:fixed;inset:0;display:flex;padding:calc(24px + var(--st)) calc(5vw + var(--sr)) calc(24px + var(--sb)) calc(5vw + var(--sl));background:linear-gradient(75deg,#1d4f56f7 0,#1d4f56d9 40%,#1d4f5600 76%);overflow:auto;touch-action:pan-y}
 #menu>div{width:min(440px,100%);color:#fff;margin-block:auto}
@@ -71,10 +71,10 @@ details{margin-top:14px}summary{cursor:pointer;min-height:32px;color:var(--yel)}
 <div class="row"><button id="make" class="big" disabled>Create room</button></div>
 <form id="joinF" class="row"><label class="f1 code">Room code<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button id="join" class="alt" disabled>Join</button></form></div>
 <div id="soloP" hidden><div class="seg" id="mode"><button data-v="potato">Hot Bomb</button><button data-v="tag">Tag</button><button data-v="free">Free play</button></div><p id="lead"></p>
-<div class="seg maps" id="smap"></div><div id="opts"><fieldset class="seg" id="bots"><legend>Bots</legend><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></fieldset><fieldset class="seg" id="skill"><legend>Bot skill</legend><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></fieldset><div class="seg fl" id="flyS"><span>Flies can</span><button data-k="buzz">Nudge toys</button><button data-k="spot">Light up toys</button></div></div>
+<div class="seg maps" id="smap"></div><div id="opts"><fieldset class="seg" id="bots"><legend>Bots</legend><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></fieldset><fieldset class="seg" id="skill"><legend>Bot skill</legend><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></fieldset><div class="seg fl" id="hideS"><span>Hiding</span><button data-k="hide">Reveal after 4 seconds</button></div><div class="seg fl" id="flyS"><span>Flies can</span><button data-k="buzz">Nudge toys</button><button data-k="spot">Light up toys</button></div></div>
 <div class="row"><button id="go" class="big" disabled>Loading</button></div></div><p id="note" role="status"></p><div class="toys"><span>Your toy</span><div class="seg" id="toyH"></div></div><details><summary>Controls</summary><dl id="help"></dl></details></section>
 <section id="room" hidden><h2><span id="rcode"></span></h2><div class="row t0"><button id="copy" class="alt">Copy invite link</button><button id="rleave" class="alt">Leave</button></div>
-<ul id="who"></ul><div class="toys"><span>Your toy</span><div class="seg" id="toyR"></div></div><fieldset id="rset"><div class="seg" id="rmode"><button data-v="potato">Hot Bomb</button><button data-v="tag">Tag</button></div><div class="seg" id="rbots"><span>Bots</span><button data-v="0">0</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button></div><div class="seg" id="rskill"><span>Bot skill</span><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div><div class="seg fl" id="flyR"><span>Flies can</span><button data-k="buzz">Nudge toys</button><button data-k="spot">Light up toys</button></div></fieldset><div class="mapbox"><div class="seg" id="rpick"><span>Map choice</span><button data-v="host">Host</button><button data-v="vote">Vote</button></div><div class="seg maps" id="rmap"></div></div>
+<ul id="who"></ul><div class="toys"><span>Your toy</span><div class="seg" id="toyR"></div></div><fieldset id="rset"><div class="seg" id="rmode"><button data-v="potato">Hot Bomb</button><button data-v="tag">Tag</button></div><div class="seg" id="rbots"><span>Bots</span><button data-v="0">0</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button></div><div class="seg" id="rskill"><span>Bot skill</span><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div><div class="seg fl" id="hideR"><span>Hiding</span><button data-k="hide">Reveal after 4 seconds</button></div><div class="seg fl" id="flyR"><span>Flies can</span><button data-k="buzz">Nudge toys</button><button data-k="spot">Light up toys</button></div></fieldset><div class="mapbox"><div class="seg" id="rpick"><span>Map choice</span><button data-v="host">Host</button><button data-v="vote">Vote</button></div><div class="seg maps" id="rmap"></div></div>
 <div class="row"><button id="rstart" class="big">Start</button></div><p id="rnote" role="status"></p></section>
 <section id="pausd" hidden><h2 id="paT">Paused</h2><div class="row"><button id="res" class="big">Keep playing</button><button id="quit" class="alt">Quit to menu</button></div></section>
 <section id="over" hidden><h2 id="ovT"></h2><ol id="rank"></ol><div class="row"><button id="again" class="big">Play again</button><button id="quit2" class="alt">Menu</button></div></section>
@@ -155,7 +155,7 @@ const arrow = mesh(new THREE.ConeGeometry(.3, .55, 4), new THREE.MeshStandardMat
 const NAMES = [['Pip', '#8e5bd0'], ['Cog', '#35a55b'], ['Bolt', '#f08a24'], ['Dot', '#2f7fd6'], ['Zip', '#f2c230'], ['Tock', '#26b0aa'], ['Mimi', '#ec6fa6']];
 let net = null, wclk = 0, podiumOn = false, camY = 0, slowT = 0, trainT = 0;
 let actors = [], match = null, me = null, mine = null, myId = 0, live = false; // live: playing in an online room
-const cfg = { mode: 'potato', bots: '5', skill: 'normal', toy: 'robot', buzz: true, spot: true, map: 'bedroom' }; try { Object.assign(cfg, JSON.parse(localStorage.getItem('toytag') || '{}')); } catch {}
+const cfg = { mode: 'potato', bots: '5', skill: 'normal', toy: 'robot', buzz: true, spot: true, map: 'bedroom', hide: true }; try { Object.assign(cfg, JSON.parse(localStorage.getItem('toytag') || '{}')); } catch {}
 const sync = a => Object.assign(a.o, { x: a.p.x, y: a.p.y, z: a.p.z });
 function cast(list) {
   for (const a of actors) { scene.remove(a.v.g, a.f.g, a.halo); if (a.tag) { scene.remove(a.tag); a.tag.material.map.dispose(); a.tag.material.dispose(); } a.v.m.dispose(); a.f.g.children[0].material.dispose(); }
@@ -184,10 +184,10 @@ const LEAD = { potato: 'Hit another toy to pass the bomb before it blows. The ho
 function flies(id, c, on) { $(id).hidden = !on; for (const b of $(id).querySelectorAll('button')) { b.setAttribute('aria-pressed', !!c[b.dataset.k]); } }
 const MAPN = [...MAP_IDS.map(i => [i, MAPS[i].name]), ['random', 'Random']]; for (const id of ['smap', 'rmap']) $(id).innerHTML = MAPN.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('');
 const anyMap = v => MAPS[v] ? v : MAP_IDS[Math.random() * MAP_IDS.length | 0];
-function menu() { for (const k of ['mode', 'bots', 'skill']) for (const b of $(k).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === cfg[k]); $('lead').textContent = LEAD[cfg.mode]; for (const b of $('smap').children) b.setAttribute('aria-pressed', b.dataset.v === cfg.map); $('opts').style.visibility = cfg.mode === 'free' ? 'hidden' : ''; flies('flyS', cfg, cfg.mode === 'potato'); }
+function menu() { for (const k of ['mode', 'bots', 'skill']) for (const b of $(k).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === cfg[k]); $('lead').textContent = LEAD[cfg.mode]; for (const b of $('smap').children) b.setAttribute('aria-pressed', b.dataset.v === cfg.map); $('opts').style.visibility = cfg.mode === 'free' ? 'hidden' : ''; flies('flyS', cfg, cfg.mode === 'potato'); flies('hideS', cfg, true); }
 for (const k of ['mode', 'bots', 'skill']) $(k).onclick = e => { const v = e.target.dataset.v; if (v) { cfg[k] = v; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} } };
 $('smap').onclick = e => { const v = e.target.dataset.v; if (!v) return; cfg.map = v; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} if (MAPS[v]) { setWorld(v); lobby(); } };
-$('flyS').onclick = e => { const k = e.target.dataset.k; if (k) { cfg[k] = !cfg[k]; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} } };
+$('flyS').onclick = $('hideS').onclick = e => { const k = e.target.dataset.k; if (k) { cfg[k] = !cfg[k]; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} } };
 function resume() { ac ??= window.AudioContext ? new AudioContext() : null; ac?.resume?.(); playing = true; document.body.classList.add('play'); show(''); $('top').hidden = false; $('keys').hidden = false; document.activeElement?.blur?.(); ui(); if (!touch) lock(); }
 function halt(id) { playing = false; document.body.classList.remove('play'); for (const k in keys) keys[k] = 0; for (const k in held) held[k] = 0; stickEnd(); lookId = null; $('keys').hidden = true; show(id); document.exitPointerLock?.(); }
 const pause = () => { if (playing) { $('paT').textContent = live ? 'Still playing' : 'Paused'; $('quit').textContent = live ? 'Leave room' : 'Quit to menu'; halt('pausd'); } };
@@ -196,7 +196,7 @@ async function start() {
   setWorld(pick); trainT = 0;
   started = true; time = 0; won = false; overT = 0; count = 0; podiumOn = false; stars.forEach(s => { s.got = false; });
   if (cfg.mode === 'free') { lobby(); yaw = 0; say('Find 8 stars', 2.5); }
-  else { myId = 0; live = false; match = new Match({ map: pick, mode: cfg.mode, skill: cfg.skill, fly: cfg, players: [{ name: 'You', color: '#d8412f', toy: cfg.toy }, ...NAMES.slice(0, +cfg.bots).map(([name, color], i) => ({ name, color, toy: TOYS[(i + 1) % 5][0], bot: true }))] }); cast(match.players); yaw = me.face + Math.PI; camY = me.y; }
+  else { myId = 0; live = false; match = new Match({ map: pick, mode: cfg.mode, skill: cfg.skill, fly: cfg, hide: cfg.hide, players: [{ name: 'You', color: '#d8412f', toy: cfg.toy }, ...NAMES.slice(0, +cfg.bots).map(([name, color], i) => ({ name, color, toy: TOYS[(i + 1) % 5][0], bot: true }))] }); cast(match.players); yaw = me.face + Math.PI; camY = me.y; }
   pitch = .28; stars.forEach(s => { s.m.visible = !match; }); resume(); board();
 }
 function quit() { net.leave(); try { history.replaceState(null, '', location.pathname); } catch {} halt('home'); started = false; lobby(); stars.forEach(s => { s.got = false; s.m.visible = true; }); $('top').hidden = true; board(); $('say').style.opacity = 0; }
@@ -240,7 +240,7 @@ function toRoom() { lobby(); started = false; stars.forEach(s => { s.m.visible =
 function roomUI(d) {
   $('rcode').textContent = d.code; const host = d.you === d.host, on = d.who.filter(w => w.on).length, hn = d.who.find(w => w.id === d.host)?.name || 'the host';
   $('who').replaceChildren(...d.who.map(w => { const li = document.createElement('li'), i = document.createElement('i'); i.style.background = w.color; li.className = w.on ? '' : 'off'; li.append(i, w.name + (w.id === d.you ? ' (you)' : '') + (w.id === d.host ? ', host' : '')); return li; }));
-  press('rmode', d.cfg.mode); press('rbots', d.cfg.bots); press('rskill', d.cfg.skill); flies('flyR', d.cfg, d.cfg.mode === 'potato');
+  press('rmode', d.cfg.mode); press('rbots', d.cfg.bots); press('rskill', d.cfg.skill); flies('flyR', d.cfg, d.cfg.mode === 'potato'); flies('hideR', d.cfg, true);
   const vote = d.cfg.pick === 'vote', lead = Object.keys(d.votes).sort((a, b) => d.votes[b] - d.votes[a])[0], show = vote ? lead : d.cfg.map; press('rpick', d.cfg.pick); for (const b of $('rpick').querySelectorAll('button')) b.disabled = !host || d.live; press('rmap', vote ? d.mine : d.cfg.map);
   for (const b of $('rmap').children) { b.disabled = d.live || !vote && !host; b.querySelector('b')?.remove(); const n = d.votes[b.dataset.v]; if (vote && n) { const e = document.createElement('b'); e.textContent = n; b.append(e); } }
   if (!live && MAPS[show] && mapId !== show) { setWorld(show); lobby(); stars.forEach(s => { s.m.visible = false; }); } $('rset').disabled = !host || d.live; const ok = on + d.cfg.bots > 1; $('rstart').hidden = !host; $('rstart').disabled = d.live || !ok;
@@ -250,8 +250,8 @@ net = new Net((k, d) => {
   if (k === 'room') { making = false; busy(false); if (!live && $('room').hidden) toRoom(); roomUI(d); try { history.replaceState(null, '', '?r=' + d.code); } catch {} }
   if (k === 'no') { if (d.why === 'taken' && making) return net.open(code4(), myName(), true); making = false; busy(false); halt('home'); lobby(); started = false; $('top').hidden = true; board(); setTab('live'); note(WHY[d.why]); try { history.replaceState(null, '', location.pathname); } catch {} }
   if (k === 'retry') { if (live) say('Reconnecting', 2); else note('Reconnecting'); }
-  if (k === 'go') { goAt = performance.now(); const was = live && playing && match && !d.s.R; live = true; podiumOn = false; myId = d.id; setWorld(d.map); wclk = d.s.n * S.TICK; const ps = d.players.map((o, i) => ({ ...o, id: i, alive: true, itTime: 0, rank: 0, p: S.makePlayer(...d.s.P[i].slice(0, 3)) }));
-    match = net.m = { mode: d.mode, fly: d.fly, map: d.map, players: ps, phase: 'count', t: 3, it: -1, left: RULES.tagTime, stun: 0 }; if (d.s.me) Object.assign(ps[d.id].p, d.s.me); cast(ps); started = true; overT = 0; count = 0; stars.forEach(s => { s.m.visible = false; }); if (!was) { yaw = me.face + Math.PI; pitch = .28; } camY = me.y; resume(); board(); if (myId < 0) say("You're in the next round", 3); else if (!touch && !document.pointerLockElement) setTimeout(() => { if (playing && !document.pointerLockElement) say('Click to look around', 2); }, 3300); }
+  if (k === 'go') { goAt = performance.now(); const was = live && playing && match && !d.s.R; live = true; podiumOn = false; myId = d.id; setWorld(d.map); wclk = d.s.n * S.TICK; const ps = d.players.map((o, i) => ({ ...o, id: i, alive: true, itTime: 0, rank: 0, hide: 0, bare: false, p: S.makePlayer(...d.s.P[i].slice(0, 3)) }));
+    match = net.m = { mode: d.mode, fly: d.fly, hide: d.hide, cut: d.cut || {}, map: d.map, players: ps, phase: 'count', t: 3, it: -1, left: RULES.tagTime, stun: 0 }; if (d.s.me) Object.assign(ps[d.id].p, d.s.me); cast(ps); started = true; overT = 0; count = 0; stars.forEach(s => { s.m.visible = false; }); if (!was) { yaw = me.face + Math.PI; pitch = .28; } camY = me.y; resume(); board(); if (myId < 0) say("You're in the next round", 3); else if (!touch && !document.pointerLockElement) setTimeout(() => { if (playing && !document.pointerLockElement) say('Click to look around', 2); }, 3300); }
   if (k === 'fix' && mine) { if (d.snap) { sync(mine); camY = me.y; } else { mine.o.x -= d.dx; mine.o.y -= d.dy; mine.o.z -= d.dz; } if (d.mode) ui(); }
   if (k === 'ev' && live) heard(d);
 });
@@ -263,7 +263,7 @@ $('room').addEventListener('pointerdown', () => { ac ??= window.AudioContext ? n
 for (const [id, k] of [['rmode', 'mode'], ['rbots', 'bots'], ['rskill', 'skill']]) $(id).onclick = e => { const v = e.target.dataset.v; if (v !== undefined) net.send({ k: 'set', cfg: { [k]: k === 'bots' ? +v : v } }); };
 $('rmap').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v && net.info) net.send(net.info.cfg.pick === 'vote' ? { k: 'vote', map: v } : { k: 'set', cfg: { map: v } }); };
 $('rpick').onclick = e => { const v = e.target.dataset.v; if (v) net.send({ k: 'set', cfg: { pick: v } }); };
-$('flyR').onclick = e => { const k = e.target.dataset.k; if (k && net.info) net.send({ k: 'set', cfg: { [k]: !net.info.cfg[k] } }); };
+$('flyR').onclick = $('hideR').onclick = e => { const k = e.target.dataset.k; if (k && net.info) net.send({ k: 'set', cfg: { [k]: !net.info.cfg[k] } }); };
 $('copy').onclick = async () => { const u = `${location.origin}${location.pathname}?r=${net.room}`; try { await navigator.clipboard.writeText(u); $('copy').textContent = 'Copied'; } catch { $('rnote').textContent = u; } setTimeout(() => { $('copy').textContent = 'Copy invite link'; }, 1500); };
 addEventListener('pagehide', () => net.shut());
 
@@ -298,9 +298,12 @@ function heard(e) {
   if (e.k === 'buzz' && e.who !== myId) { const q = actors[e.who].p; puff(6, q.x, q.y + .2, q.z, '#cfefff', 4); if (e.hit.includes(myId)) { say(`${nm(e.who)} buzzed you!`, 1.2); snd(230, 120, .3, 'sawtooth', .09); } }
   if (e.k === 'mark' && e.who !== myId && e.hit === myId) say(`${nm(e.who)} lit you up!`, 1.2);
   if (e.k === 'bump') { const q = actors[e.who].p; fx.spark(8, q.x, .5, q.z, '#ffe08a', 4); const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < 16) { snd(880, 860, .12, 'square', .05); snd(1100, 1080, .2, 'square', .04); } actors[e.who].v.sq = .3; }
+  if (e.k === 'cut') { if (live) for (const q of e.c) match.cut[q] = Math.round(e.t * 10) / 10; mown(e.c); }
   if (e.k === 'swat') { const q = actors[e.to].p, d = Math.hypot(q.x - me.x, q.z - me.z); fx.hitAt(q.x, q.y + .2, q.z); fx.stun(actors[e.to]); noise(.12, Math.max(.05, .45 - d * .03)); snd(700, 160, .3, 'sawtooth', Math.max(.01, .08 - d * .005)); if (e.to === myId) { say(`${nm(e.who)} swatted you!`, 1.2); if (!calm) shake = .15; } else if (e.who === myId) say(`Swatted ${nm(e.to)}!`, 1); }
   if (e.k === 'over') { overT = 2; ui(); }
 }
+// clippings fly where grass is cut
+function mown(c) { const w = S.ROOM.x * 2; let d = 99; for (const q of c) { const x = q % w - S.ROOM.x + .5, z = Math.floor(q / w) - S.ROOM.z + .5; d = Math.min(d, Math.hypot(x - me.x, z - me.z)); fx.spark(isTouch ? 1 : 3, x, .7, z, ['#8ccb55', '#79bb48', '#b5e07a'], 5, .8, .24, 9, 4, 1); } if (d < 18) noise(.16, .32 * (1 - d / 18)); }
 function results() {
   const l = [...match.players].sort((a, b) => a.rank - b.rank), w = l.filter(o => o.rank === 1), y = match.players[myId] || {};
   $('ovT').textContent = y.rank === 1 ? (w.length > 1 ? 'You share the win!' : 'You win!') : w.length > 1 ? "It's a tie" : `${w[0].name} wins`;
@@ -308,15 +311,16 @@ function results() {
   snd(...(y.rank === 1 ? [520, 1040, .5, 'triangle', .2] : [300, 180, .5, 'triangle', .15])); $('again').textContent = live ? 'Back to room' : 'Play again'; $('quit2').textContent = live ? 'Leave' : 'Menu'; podiumOn = l.slice(0, 3).map(o => actors[o.id]); fx.clear(); halt('over');
 }
 // the clock that moves each map's working parts: the server's when online, otherwise the round's own
+const freeCut = {};
 const worldT = () => live ? wclk : match ? match.time : trainT;
 function tick() {
   for (const a of actors) sync(a);
-  S.useMap(mapId, worldT());
+  S.useMap(mapId, worldT()); S.setCut(match ? match.cut : freeCut);
   if (match) { if (live) net.tick(playing ? input() : idle); else for (const e of match.step({ 0: input() })) heard(e);
     if (match.phase === 'count') { const c = Math.ceil(match.t); if (c !== count && c > 0) { count = c; say(c, .9); snd(440, 440, .12, 'square', .05); } }
     const it = actors[match.it]; if (it && match.phase === 'play' && match.mode === 'potato' && (tickT -= S.TICK) <= 0) { tickT = .75 - .63 * it.p.heat; const d = Math.hypot(it.p.x - me.x, it.p.z - me.z); snd(1300, 900, .035, 'square', Math.max(.008, .05 - d * .002)); }
     if (match.phase === 'over' && (overT -= S.TICK) <= 0 && $('over').hidden) return results();
-  } else { S.step(me, input()); for (const a of actors.slice(1)) S.step(a.p, idle); if (!won) time += S.TICK;
+  } else { S.step(me, input()); if (me.swing > 0 && !swung) { const c = S.mow(me, trainT); if (c.length) mown(c); } swung = me.swing > 0; for (const a of actors.slice(1)) S.step(a.p, idle); if (!won) time += S.TICK;
     if (me.mode === 'toy') for (const s of stars) if (!s.got && Math.hypot(me.x - s.m.position.x, me.y + .6 - s.y, me.z - s.m.position.z) < 1.1) { s.got = true; s.m.visible = false; snd(660, 1320, .25, 'triangle', .16); puff(12, s.m.position.x, s.y, s.m.position.z, '#ffc928', 4); const n = stars.filter(s => s.got).length; ui(); won = n === 8; say(won ? `All 8 stars in ${mmss(time)}!` : `Star ${n} of 8`, won ? 6 : 1.4); } }
   if (hitQ > 0) hitQ--;
   for (const a of actors) { const p = a.p, v = a.v, my = a === mine; if (p.mode !== 'toy') continue;
@@ -324,6 +328,7 @@ function tick() {
     if (p.ev === 'jump') { v.sq = .25; if (my) { snd(260, 520, .13); puff(4, p.x, p.y + .1, p.z); } }
     if (p.ev === 'kick') { v.sq = .3; puff(my ? 5 : 2, p.x - p.wx * .3, p.y + .4, p.z - p.wz * .3); fx.spark(my ? 12 : 6, p.x - p.wx * .36, p.y + .35, p.z - p.wz * .36, ['#fff0b0', '#ffc04a'], 5, .35, .15); if (my) snd(340, 800, .15, 'triangle', .15); }
     const near = Math.max(0, 1 - Math.hypot(p.x - me.x, p.y - me.y, p.z - me.z) / 20);
+    { const sp = Math.hypot(p.vx, p.vz); if (sp > 2.5 && S.inGrass(p)) { v.rus = (v.rus || 0) - S.TICK * sp / 8; if (v.rus <= 0) { v.rus = .17; fx.spark(isTouch ? 1 : 3, p.x, 1.7, p.z, ['#a8d868', '#8ccb55'], 2.6, .8, .2, 6, 2.6, 1); noise(.09, .16 * near + .001); } } }
     if (p.ev === 'burner') { v.sq = .4; fx.spark(26, p.x, p.y + .2, p.z, ['#ff8a2e', '#ffd04a', '#ff5a1a'], 7, .6, .26, -4, 6); fx.smoke(5, p.x, p.y + .3, p.z, 2, .9, '#6b5a52', .9, .4); noise(.35, .4 * near); snd(120, 520, .35, 'sawtooth', .09 * near + .001); }
     if (p.ev === 'toaster') { v.sq = .45; fx.spark(16, p.x, p.y + .3, p.z, ['#ffd9a0', '#c98b3f'], 6, .6, .16, 14, 5); snd(1560, 1540, .5, 'triangle', .16 * near + .001); snd(200, 700, .2, 'square', .06 * near + .001); }
     if (p.ev === 'tramp') { v.sq = -.35; snd(130, 420, .28, 'sine', .22 * near + .001); puff(4, p.x, p.y + .2, p.z); }
@@ -356,12 +361,12 @@ function seeThrough(a, x, y, z) {
 }
 const from = new THREE.Vector3(), dir = new THREE.Vector3(), V = new THREE.Vector3(), down = { x: 0, y: -1, z: 0 }; let camD = 5, last = 0, acc = 0, slow = 0, frames = 0, ft = 0, now = 0, fov = 0;
 function draw(dt) {
-  now += dt; if (live && net.off !== null) { const t = performance.now() / 1000 + net.off + net.ping / 1000; wclk += dt; wclk = Math.abs(t - wclk) > .5 ? t : wclk + (t - wclk) * .05; } const wt = worldT() + (live ? 0 : acc); S.useMap(mapId, wt); if (live) { net.draw(); net.fade(dt); if (myId < 0 && match.players.some(o => o.alive) && !match.players[actors.indexOf(mine)].alive) { mine = actors[match.players.findIndex(o => o.alive)]; me = mine.p; } } const k = acc / S.TICK, flying = me.mode === 'fly', itA = match ? actors[match.it] : null; let x, y, z;
+  now += dt; if (live && net.off !== null) { const t = performance.now() / 1000 + net.off + net.ping / 1000; wclk += dt; wclk = Math.abs(t - wclk) > .5 ? t : wclk + (t - wclk) * .05; } const wt = worldT() + (live ? 0 : acc); S.useMap(mapId, wt); S.setCut(match ? match.cut : freeCut); if (live) { net.draw(); net.fade(dt); if (myId < 0 && match.players.some(o => o.alive) && !match.players[actors.indexOf(mine)].alive) { mine = actors[match.players.findIndex(o => o.alive)]; me = mine.p; } } const k = acc / S.TICK, flying = me.mode === 'fly', itA = match ? actors[match.it] : null; let x, y, z;
   spud.visible = arrow.visible = false;
   for (const a of actors) { const p = a.p, far = live && (a !== mine || myId < 0), q = far ? 1 : k, e = live && !far ? net.err : null, X = a.o.x + (p.x - a.o.x) * q + (e ? e.x : 0), Y = a.o.y + (p.y - a.o.y) * q + (e ? e.y : 0), Zz = a.o.z + (p.z - a.o.z) * q + (e ? e.z : 0), f = p.mode === 'fly'; if (a === mine) { x = X; y = Y; z = Zz; }
     a.v.g.visible = !f; a.f.g.visible = f;
     if (f) { a.f.g.position.set(X, Y + Math.sin(now * 9 + X) * .03, Zz); a.f.g.rotation.set(Math.hypot(p.vx, p.vz) * .03, p.face, p.dazed > 0 ? now * 16 : 0); if (a !== mine) seeThrough(a, X, Y + .2, Zz); a.f.wings.forEach((w, i) => { w.rotation.z = Math.sin(now * 75) * .75 * (i ? 1 : -1); }); } else pose(a, X, Y, Zz, dt);
-    if (a.tag) { a.tag.visible = !(S.M.grass && a !== mine && S.inGrass(p) && Math.hypot(p.x - me.x, p.z - me.z) > 4); if (!f) a.tag.material.opacity = 1; } if (a.tag) a.tag.position.set(X, Y + (f ? .95 : a === itA ? 2.55 : 1.62), Zz); a.halo.visible = p.marked > 0; a.halo.position.set(X, Y, Zz);
+    if (a.tag) { a.tag.visible = !(S.M.grass && a !== mine && a !== itA && !match?.players[actors.indexOf(a)].bare && S.inGrass(p) && Math.hypot(p.x - me.x, p.z - me.z) > 2.5); if (!f) a.tag.material.opacity = 1; } if (a.tag) a.tag.position.set(X, Y + (f ? .95 : a === itA ? 2.55 : 1.62), Zz); { const b = !!match?.players[actors.indexOf(a)]?.bare && a !== mine, l = p.marked > 0; a.halo.visible = l || b; a.halo.position.set(X, Y, Zz); a.halo.children[0].material.color.set(l ? '#ffe14a' : '#ff9a3c'); a.halo.scale.set(1, l ? 1 : .42, 1); if (a.tag) a.tag.material.depthTest = !b; }
     if (a === itA) { const h = p.heat, o = match.mode === 'potato' ? spud : arrow; o.visible = true; o.position.set(X, Y + (o === spud ? 1.62 : 1.75 + Math.abs(Math.sin(now * 5)) * .25), Zz); if (o === spud) { const j = h * .05; o.position.x += Math.sin(now * 47) * j; o.position.z += Math.cos(now * 53) * j; o.rotation.y = p.face; o.scale.setScalar(1 + h * .3 + Math.sin(now * (5 + h * 25)) * .06 * (h + .2)); spudM.emissiveIntensity = h * .9; spark.scale.setScalar(.7 + Math.random() * .8); spark.rotation.z = Math.random() * 6; if (a.v.hit > 0) { const w = Math.sin((1 - a.v.hit / .32) * Math.PI); o.position.x += Math.sin(p.face) * w; o.position.z += Math.cos(p.face) * w; o.position.y -= w * .55; } } else { o.rotation.set(Math.PI, now * 3, 0); } } }
   const hot = itA && itA.p.heat > .12 && Math.hypot(itA.p.vx, itA.p.vz) > 3 ? itA : null; if (dt > 0) fx.ribbon(hot, hot?.v.g.position.x, hot?.v.g.position.y, hot?.v.g.position.z, Math.min(.85, hot?.p.heat * 1.1));
   stars.forEach((s, i) => { s.m.rotation.y = now * 2 + i; s.m.position.y = s.y + Math.sin(now * 2.5 + i) * .12; });
@@ -379,7 +384,7 @@ function draw(dt) {
   if (camD < .9) { mine.v.g.visible = mine.f.g.visible = false; if (itA === mine) spud.visible = arrow.visible = false; }
   // light follows the player in whole steps so shadows don't shimmer
   const sx = Math.round(x), sz = Math.round(z), sy = Math.round(y / 2) * 2; const sun = room.sun; sun.target.position.set(sx, sy, sz); sun.position.set(sx, sy, sz).addScaledVector(room.SUN, 1.5);
-  if (stage) finale(dt, side); const px = R.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); room.update(dt, now, wt, R.getPixelRatio() * innerHeight / 700, fx); $('blue').style.opacity = cam.position.y < S.level && !stage ? 1 : 0; fx.update(dt, now, px);
+  if (stage) finale(dt, side); const px = R.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); room.update(dt, now, wt, R.getPixelRatio() * innerHeight / 700, fx, S.M.grass ? actors.filter(a => a.p.mode === 'toy' && a.p.y < 1.5).map(a => [a.v.g.position.x, a.v.g.position.z, Math.min(1, Math.hypot(a.p.vx, a.p.vz) / 6)]) : [], S.cut, S.GROW); hideBar(); $('blue').style.opacity = cam.position.y < S.level && !stage ? 1 : 0; fx.update(dt, now, px);
   if ((sayT -= dt) < 0) $('say').style.opacity = 0;
   $('bHit').classList.toggle('cd', me.hitCd > 0);
   if (flying) { $('bBuzz').classList.toggle('cd', me.buzzCd > 0); $('bSpot').classList.toggle('cd', me.markCd > 0); }
@@ -388,7 +393,7 @@ function draw(dt) {
   pointer(itA); R.render(scene, cam);
 }
 // the last scene: the top three on the podium
-let rainT = 0;
+let rainT = 0, swung = false;
 function finale(dt, side) {
   spud.visible = arrow.visible = blob.visible = false; for (const a of actors) { a.v.g.visible = a.f.g.visible = a.halo.visible = false; if (a.tag) a.tag.visible = false; }
   const [ox, oy, oz] = S.M.podium; podiumOn.forEach((a, i) => { const [x, h, z] = room.steps[i], v = a.v, q = v.parts, w = now * (i ? 5 : 8) + i, up = i ? 0 : Math.abs(Math.sin(w)) * .45; v.g.visible = true; v.g.position.set(x, h + up, z); v.g.rotation.y = i ? Math.sin(w * .5) * .25 : Math.sin(now * 1.6) * .7; v.g.scale.set(1, 1 + (i ? Math.sin(w * 2) * .03 : (up - .2) * .15), 1); v.m.emissiveIntensity = 0; q.key.rotation.z += dt * 5; q.b.rotation.set(0, 0, Math.sin(w) * (i ? .08 : .14)); q.b.position.y = 0; q.head.rotation.z = Math.sin(w + 1) * .12;
@@ -396,9 +401,15 @@ function finale(dt, side) {
   if ((rainT -= dt) < 0) { rainT = .16; fx.confetti(5, ox + (Math.random() - .5) * 7, oy + 6.4, oz + (Math.random() - .5) * 3, 1.5, 0); }
   const s = Math.sin(now * .3) * (side ? .22 : .1), d = side ? 6.5 : 7.9; cam.position.set(ox + Math.sin(s) * d, oy + 2.7, oz + Math.cos(s) * d); cam.rotation.set(-.12, s, 0, 'YXZ');
 }
+// how long you can stay hidden before everyone sees you
+let wasBare = false;
+function hideBar() {
+  const o = match?.players[myId], e = $('hide'), g = o && S.inGrass(me), show = playing && match?.hide && o?.alive && match.it !== myId && match.phase !== 'count' && (o.bare || g || o.hide > 1.4); e.hidden = !show; if (!show) { wasBare = false; return; }
+  e.className = o.bare ? 'bare' : ''; e.firstChild.textContent = o.bare ? (g ? 'Spotted! Leave the grass' : o.hide > 3.9 ? 'Spotted! Move!' : 'Spotted! Keep moving') : g ? 'Hidden' : 'Keep moving'; e.lastChild.firstChild.style.transform = `scaleX(${o.bare ? o.hide / RULES.hide : 1 - o.hide / RULES.hide})`; if (o.bare && !wasBare) { snd(620, 310, .25, 'square', .05); navigator.vibrate?.(60); } wasBare = o.bare;
+}
 // arrow on the screen edge pointing at whoever is it
 function pointer(a) {
-  const e = $('ptr'); if (!a || a === mine || !playing || S.inGrass(a.p)) { e.hidden = true; return; }
+  const e = $('ptr'); if (!a || a === mine || !playing) { e.hidden = true; return; }
   cam.updateMatrixWorld(); V.set(a.p.x, a.p.y + 1, a.p.z).applyMatrix4(cam.matrixWorldInverse); const back = V.z > 0; V.applyMatrix4(cam.projectionMatrix); let px = V.x, py = V.y; if (back) { px = -px; py = -py; }
   if (!back && Math.abs(px) < .92 && Math.abs(py) < .85) { e.hidden = true; return; }
   const m = Math.max(Math.abs(px) / .86, Math.abs(py) / .7) || 1; px /= m; py /= m; e.hidden = false; e.style.transform = `translate(${(px + 1) / 2 * innerWidth}px,${(1 - py) / 2 * innerHeight}px)`; e.firstChild.style.transform = `rotate(${Math.atan2(-py * innerHeight, px * innerWidth)}rad)`; e.lastChild.textContent = `${a.name} ${Math.round(Math.hypot(a.p.x - me.x, a.p.y - me.y, a.p.z - me.z))}`;
