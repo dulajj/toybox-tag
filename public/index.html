@@ -252,7 +252,7 @@ function start() {
   else { myId = 0; live = false; match = new Match({ mode: cfg.mode, skill: cfg.skill, players: [{ name: 'You', color: '#d8412f' }, ...NAMES.slice(0, +cfg.bots).map(([name, color]) => ({ name, color, bot: true }))] }); cast(match.players); yaw = me.face + Math.PI; camY = me.y; }
   pitch = .28; stars.forEach(s => { s.m.visible = !match; }); resume(); board();
 }
-function quit() { net.leave(); halt('home'); started = false; lobby(); stars.forEach(s => { s.got = false; s.m.visible = true; }); $('top').hidden = true; board(); $('say').style.opacity = 0; }
+function quit() { net.leave(); try { history.replaceState(null, '', location.pathname); } catch {} halt('home'); started = false; lobby(); stars.forEach(s => { s.got = false; s.m.visible = true; }); $('top').hidden = true; board(); $('say').style.opacity = 0; }
 $('go').onclick = start; $('again').onclick = () => live ? toRoom() : start(); $('res').onclick = resume; $('quit').onclick = $('quit2').onclick = quit; $('bPause').onclick = pause;
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && !touch && performance.now() - goAt > 1500) pause(); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; }); document.addEventListener('visibilitychange', () => document.hidden && pause());
