@@ -110,7 +110,7 @@ R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
 scene.background = new THREE.Color('#2f7f88');
 const cam = new THREE.PerspectiveCamera(65, 1, .08, 90);
 function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(ratio, Math.sqrt((isTouch ? 1.3e6 : 2.1e6) / (w * h)))); // very large screens get a sharpness limit
-  R.setSize(w, h, false); R.setSize(w, h, false); cam.aspect = w / h; if (cam.view) { cam.view.enabled = false; } cam.fov = w < h ? 78 : 65; cam.updateProjectionMatrix(); }
+  R.setSize(w, h, false); cam.aspect = w / h; if (cam.view) { cam.view.enabled = false; } cam.fov = w < h ? 78 : 65; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 await Promise.race([document.fonts?.load('40px "Lilita One"').catch(() => {}), new Promise(r => setTimeout(r, 1500))]); // block letters need the font
