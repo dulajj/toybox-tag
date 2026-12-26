@@ -2,8 +2,10 @@
 import { step, makePlayer, buzz, mark, rayDist, trainBump, useMap, inGrass, mow, setCut, M, T, TICK } from './sim.js';
 import { botInput, brain, flood, nearest, nav, useNav, SKILL } from './bots.js';
 export const RULES = { reach: 2.1, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3, hide: 4, rest: 3, spot: 2.6 }; // hide: seconds before a hider is revealed, rest: seconds to be able to hide again, spot: how far counts as moving on
+export const FUSES = [0, 10, 15, 20, 30, 45];
 export class Match {
-  constructor({ mode, players, skill = 'normal', fly = {}, map = 'bedroom', hide = true }) {
+  constructor({ mode, players, skill = 'normal', fly = {}, map = 'bedroom', hide = true, fuse = 0 }) {
+    this.fuseSet = FUSES.includes(fuse) ? fuse : 0; // seconds picked by the host, or 0 for a surprise
     this.hide = hide !== false; this.cut = {};
     this.map = map; useMap(map, 0); useNav();
     this.fly = { buzz: fly.buzz !== false, spot: fly.spot !== false }; // what the host lets flies do
@@ -22,7 +24,7 @@ export class Match {
   }
   begin() {
     const live = this.players.filter(o => o.alive); this.phase = 'play';
-    if (this.mode === 'potato') { const [a, b] = RULES.fuse, f = Math.max(RULES.fuseMin, (a + Math.random() * (b - a)) * (.62 + .38 * live.length / this.players.length)); this.fuse = this.fuseMax = f; }
+    if (this.mode === 'potato') { const [a, b] = RULES.fuse, f = this.fuseSet || Math.max(RULES.fuseMin, (a + Math.random() * (b - a)) * (.62 + .38 * live.length / this.players.length)); this.fuse = this.fuseMax = f; }
     this.give(live[Math.random() * live.length | 0]);
   }
   boom() {
