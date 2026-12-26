@@ -38,13 +38,13 @@ export class Match {
     if (o.p.markCd) return null; const h = mark(o.p, rest); this.ev.push({ k: 'mark', who: o.id, hit: this.players.find(q => q.p === h)?.id }); return h; }
   // where a player was a few ticks ago: a real person tags what they saw on their own screen
   seen(o, by) { const n = Math.min(this.lag[by.id] | 0, this.hist.length - 1); return n > 0 && !by.bot ? this.hist[this.hist.length - 1 - n][o.id] : o.p; }
-  // inputs: { playerId: input } for real people; bots fill in their own
+  // inputs: { playerId: input, or a list of 0 to 2 inputs when a connection is uneven } for real people; bots fill in their own
   step(inputs) {
     this.ev = []; this.time += TICK; this.lastT = Math.max(0, this.lastT - TICK); this.stun = Math.max(0, this.stun - TICK);
     if (this.phase === 'count' || this.phase === 'gap') { this.t -= TICK; if (this.t <= 0) this.begin(); }
     const still = { x: 0, z: 0, y: 0, jump: false };
     for (const o of this.players) { const frozen = this.phase === 'count' || (o.id === this.it && this.stun > 0) || (this.phase === 'over' && o.bot);
-      const inp = o.bot ? (frozen ? still : botInput(this, o)) : (frozen ? still : inputs[o.id] || still); step(o.p, inp); if (o.want) { this.trick(o, o.want); o.want = ''; } }
+      const inp = o.bot ? (frozen ? still : botInput(this, o)) : inputs[o.id] || still; let ev = ''; for (const i of Array.isArray(inp) ? inp : [inp]) { step(o.p, frozen ? still : i); ev ||= o.p.ev; } o.p.ev = ev; if (o.want) { this.trick(o, o.want); o.want = ''; } }
     this.hist.push(this.players.map(o => ({ x: o.p.x, y: o.p.y, z: o.p.z }))); if (this.hist.length > 20) this.hist.shift();
     if (this.phase !== 'play') return this.ev;
     const i = this.itPlayer(); i.itTime += TICK; this.since += TICK;

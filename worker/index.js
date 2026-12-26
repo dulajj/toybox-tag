@@ -4,6 +4,7 @@ import navData from '../public/nav.json';
 import { setNav } from '../public/bots.js';
 import { RoomCore } from './room.js';
 setNav(navData);
+const HINTS = { a: 'apac', n: 'apac-ne', m: 'me' }; // for comparing server locations
 const RATE = 60; // messages a second per player
 export default {
   async fetch(req, env) {
@@ -12,7 +13,7 @@ export default {
     const q = url.searchParams; let origin = ''; try { origin = new URL(req.headers.get('Origin')).host; } catch {}
     if (req.headers.get('Upgrade') !== 'websocket' || !/^[A-Z]{4}$/.test(q.get('room') || '') || !/^[0-9a-f]{24}$/.test(q.get('key') || '')) return new Response('Bad request', { status: 400 });
     if (origin !== url.host) return new Response('Forbidden', { status: 403 });
-    return env.ROOMS.get(env.ROOMS.idFromName(q.get('room')), { locationHint: 'apac-se' }).fetch(req); // Singapore side of Asia
+    return env.ROOMS.get(env.ROOMS.idFromName(q.get('room')), { locationHint: HINTS[q.get('at')] || 'apac-se' }).fetch(req); // Singapore side of Asia by default
   }
 };
 export class Room extends DurableObject {
