@@ -1,9 +1,12 @@
 // Toybox Tag on Cloudflare: static files plus one Durable Object per room.
 import { DurableObject } from 'cloudflare:workers';
-import navData from '../public/nav.json';
+import bedroom from '../public/nav/bedroom.json';
+import kitchen from '../public/nav/kitchen.json';
+import tub from '../public/nav/tub.json';
+import yard from '../public/nav/yard.json';
 import { setNav } from '../public/bots.js';
 import { RoomCore } from './room.js';
-setNav(navData);
+for (const [id, n] of Object.entries({ bedroom, kitchen, tub, yard })) setNav(id, n);
 const HINTS = { a: 'apac', n: 'apac-ne', m: 'me' }; // for comparing server locations
 const RATE = 60; // messages a second per player
 export default {

@@ -1,8 +1,11 @@
 // Computer players. They walk a map of spots (nav.json) whose links were each tested in the real movement code.
-import { hitBox, rayDist, T } from './sim.js';
+import { hitBox, rayDist, T, M, level } from './sim.js';
 export const SKILL = { easy: { speed: .74, think: 34, slip: 60, hit: .05 }, normal: { speed: .88, think: 20, slip: 25, hit: .1 }, hard: { speed: 1, think: 12, slip: 5, hit: .22 } };
-let N = null; export const nav = () => N;
-export function setNav(j) { N = { n: j.n, e: j.e.map(l => { const o = []; for (let i = 0; i < l.length; i += 3) o.push([l[i], l[i + 1], l[i + 2]]); return o; }) }; }
+// One route map per place. The bathtub has several, one for each water height, and its spots ride up and down with the water.
+const ALL = {}; let N = null; export const nav = () => N;
+export const hasNav = id => !!ALL[id];
+export function setNav(id, list) { ALL[id] = list.map(j => ({ lv: j.lv ?? null, n: j.n, y: j.n.map(a => a[1]), e: j.e.map(l => { const o = []; for (let i = 0; i < l.length; i += 3) o.push([l[i], l[i + 1], l[i + 2]]); return o; }) })); }
+export function useNav() { const l = ALL[M.id]; if (!l) return N = null; if (l.length === 1) return N = l[0]; let b = l[0]; for (const q of l) if (Math.abs(q.lv - level) < Math.abs(b.lv - level) - (q === N ? -.1 : .1)) b = q; for (let i = 0; i < b.n.length; i++) if (b.n[i][3]) b.n[i][1] = b.y[i] + Math.max(b.n[i][3] === 2 ? -b.n[i][4] : -9, level - b.lv); return N = b; }
 const NO = { x: 0, z: 0, y: 0, jump: false };
 // Steer along one link. kind: 0 walk, 1 jump now, 2 jump at the wall or edge, 3 wall kick, 4 climb between two walls
 export function drive(p, kind, bx, by, bz, st) {
@@ -26,19 +29,19 @@ export function flood(src, avoid) {
   return { D, par, pk, src };
 }
 function route(f, to) { const r = []; let g = 0; while (to !== f.src && to >= 0 && g++ < 400) { r.push([to, f.pk[to]]); to = f.par[to]; } return r.reverse(); }
-function clear(p, n) { if (Math.abs(n[1] - p.y) > .3) return false; const d = Math.hypot(n[0] - p.x, n[2] - p.z), s = Math.ceil(d / .45); for (let i = 1; i <= s; i++) { const x = p.x + (n[0] - p.x) * i / s, z = p.z + (n[2] - p.z) * i / s; if (hitBox(p, x, n[1] + .02, z) || !hitBox(p, x, n[1] - .2, z)) return false; } return true; }
+function clear(p, n) { if (p.wet) return false; if (Math.abs(n[1] - p.y) > .3) return false; const d = Math.hypot(n[0] - p.x, n[2] - p.z), s = Math.ceil(d / .45); for (let i = 1; i <= s; i++) { const x = p.x + (n[0] - p.x) * i / s, z = p.z + (n[2] - p.z) * i / s; if (hitBox(p, x, n[1] + .02, z) || !hitBox(p, x, n[1] - .2, z)) return false; } return true; }
 function follow(b, p) {
   let leg = b.path[0]; if (!leg) return NO; let n = N.n[leg[0]];
   const near = Math.hypot(n[0] - p.x, n[2] - p.z), next = b.path[1];
   if (p.ground && Math.abs(p.y - n[1]) < .55 && near < (next && next[1] ? .55 : .8)) { b.path.shift(); b.st = { t: 0 }; leg = b.path[0]; if (!leg) return NO; n = N.n[leg[0]]; }
   if (!leg[1] && p.ground) { let k = 0; while (k < 5 && b.path[k + 1] && !b.path[k + 1][1] && clear(p, N.n[b.path[k + 1][0]])) k++; if (k) { b.path.splice(0, k); n = N.n[b.path[0][0]]; b.st.t = 0; } }
-  if (b.st.t > (b.path[0][1] === 4 ? 260 : 110)) { b.path = []; b.think = 0; b.stuck++; return NO; }
+  if (b.st.t > (b.path[0][1] === 4 ? 260 : p.wet ? 170 : 110) || near > 14 && (b.path[0][1] || !clear(p, n))) { b.path = []; b.think = 0; b.stuck++; return NO; }
   return drive(p, b.path[0][1], n[0], n[1], n[2], b.st);
 }
 export const brain = () => ({ path: [], st: { t: 0 }, think: 0, rest: 60 + Math.random() * 90, stuck: 0, tgt: null, trick: 200, slot: Math.random() * 6 });
 export function botInput(m, me) {
   const p = me.p, b = me.brain, sk = m.skill; if (p.mode === 'fly') return flyInput(m, me);
-  const it = m.itPlayer(); let out = NO; const settled = p.ground || !b.path.length; b.think--;
+  const it = m.itPlayer(); if (b.nav !== N) { b.nav = N; b.path = []; b.think = 0; } let out = NO; const settled = p.ground || !b.path.length; b.think--;
   if (it === me) {
     const ok = m.players.filter(o => o.alive && o !== me && m.canTag(o)); if (!ok.length) return NO;
     if (b.think <= 0 && settled) { b.think = sk.think * .6; const f = flood(nearest(p)); let bd = 1e9; for (const o of ok) { const c = f.D[nearest(o.p)] + (o === b.tgt ? -25 : 0) + Math.hypot(o.p.x - p.x, o.p.y - p.y, o.p.z - p.z) * 2; if (c < bd) { bd = c; b.tgt = o; } } b.path = route(f, nearest(b.tgt.p)); b.st = { t: 0 }; }

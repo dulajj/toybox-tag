@@ -1,13 +1,14 @@
 // Round rules for Tag and Hot Potato. Runs in the browser now and on the multiplayer server later.
-import { step, makePlayer, buzz, mark, rayDist, trainBump, TRAIN, T, TICK } from './sim.js';
-import { botInput, brain, flood, nearest, nav, SKILL } from './bots.js';
+import { step, makePlayer, buzz, mark, rayDist, trainBump, useMap, M, T, TICK } from './sim.js';
+import { botInput, brain, flood, nearest, nav, useNav, SKILL } from './bots.js';
 export const RULES = { reach: 2.1, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3 };
 export class Match {
-  constructor({ mode, players, skill = 'normal', fly = {} }) {
+  constructor({ mode, players, skill = 'normal', fly = {}, map = 'bedroom' }) {
+    this.map = map; useMap(map, 0); useNav();
     this.fly = { buzz: fly.buzz !== false, spot: fly.spot !== false }; // what the host lets flies do
     Object.assign(this, { mode, skill: SKILL[skill], time: 0, phase: 'count', t: RULES.count, it: -1, last: -1, lastT: 0, stun: 0, fuse: 0, fuseMax: 1, left: RULES.tagTime, ev: [], fl: null, flT: 0, hist: [], lag: {} });
-    const spots = nav().n.filter(n => n[1] === 0 && Math.hypot(n[0], n[2]) > 3 && Math.abs(Math.hypot(n[0] - TRAIN.x, n[2] - TRAIN.z) - TRAIN.r) > 1.4), used = [];
-    this.players = players.map((q, id) => { let best = spots[0], bd = -1; for (let i = 0; i < 30; i++) { const s = spots[Math.random() * spots.length | 0], d = used.length ? Math.min(...used.map(u => Math.hypot(u[0] - s[0], u[2] - s[2]))) : 9; if (d > bd && Math.hypot(s[0], s[2]) < 17) { bd = d; best = s; } }
+    const spots = nav().n.filter(n => n[1] === 0 && Math.hypot(n[0], n[2]) > 3 && !(M.train && Math.abs(Math.hypot(n[0] - M.train.x, n[2] - M.train.z) - M.train.r) < 1.4) && !(M.holes || []).some(h => Math.hypot(h[0] - n[0], h[1] - n[2]) < 2.5)), used = [];
+    this.players = players.map((q, id) => { let best = spots[0], bd = -1; for (let i = 0; i < 30; i++) { const s = spots[Math.random() * spots.length | 0], d = used.length ? Math.min(...used.map(u => Math.hypot(u[0] - s[0], u[2] - s[2]))) : 9; if (d > bd && Math.hypot(s[0], s[2]) < 19) { bd = d; best = s; } }
       used.push(best); const p = makePlayer(best[0], best[1], best[2]); p.face = Math.atan2(-p.x, -p.z); return { ...q, id, p, alive: true, itTime: 0, rank: 0, brain: brain(), want: '' }; });
   }
   get waiting() { return this.phase !== 'play'; }
@@ -54,7 +55,7 @@ export class Match {
   }
   // inputs: { playerId: input, or a list of 0 to 2 inputs when a connection is uneven } for real people; bots fill in their own
   step(inputs) {
-    this.ev = []; this.time += TICK; this.lastT = Math.max(0, this.lastT - TICK); this.stun = Math.max(0, this.stun - TICK);
+    this.ev = []; this.time += TICK; useMap(this.map, this.time); if (useNav() !== this.navWas) { this.navWas = nav(); this.fl = null; } this.lastT = Math.max(0, this.lastT - TICK); this.stun = Math.max(0, this.stun - TICK);
     if (this.phase === 'count' || this.phase === 'gap') { this.t -= TICK; if (this.t <= 0) this.begin(); }
     const still = { x: 0, z: 0, y: 0, jump: false };
     for (const o of this.players) { const frozen = this.phase === 'count' || (o.id === this.it && this.stun > 0) || (this.phase === 'over' && o.bot);
