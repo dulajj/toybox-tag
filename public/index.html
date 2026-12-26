@@ -112,7 +112,7 @@ let ratio = Math.min(devicePixelRatio || 1, isTouch ? 1.5 : low ? 1.25 : 1.75);
 R.shadowMap.enabled = true; R.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
 scene.background = new THREE.Color('#2f7f88');
-const cam = new THREE.PerspectiveCamera(65, 1, .08, 90);
+const cam = new THREE.PerspectiveCamera(65, 1, .1, 190);
 function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(ratio, Math.sqrt((low ? 1.3e6 : 2.1e6) / (w * h)))); // very large screens get a sharpness limit
   R.setSize(w, h, false); cam.aspect = w / h; if (cam.view) { cam.view.enabled = false; } cam.fov = w < h ? 78 : 65; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
