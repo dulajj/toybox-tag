@@ -4,7 +4,7 @@ export function makeLook(THREE, low) {
   const U = { aoT: { value: blank }, aoA: { value: new THREE.Vector3() }, aoS: { value: new THREE.Vector3(1, 1, 1) }, aoK: { value: new THREE.Color('#fff') } };
   // every surface asks the grid how open the space in front of it is
   function dress(m, more) {
-    if (!m || m.userData.look || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial)) return m; m.userData.look = 1; const old = m.onBeforeCompile, key = old.toString() + (more?.key || '');
+    if (!m || m.userData.look || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial)) return m; m.userData.look = 1; const old = m.onBeforeCompile, key = 'look ' + (more?.key || '') + m.customProgramCacheKey(); // never share a program with surfaces that skip this
     m.onBeforeCompile = (h, r) => { old.call(m, h, r); Object.assign(h.uniforms, U, more?.uniforms);
       h.vertexShader = 'varying vec3 vLw; varying vec3 vLn;\n' + h.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         { vec4 q=vec4(transformed,1.); vec3 n=objectNormal;
