@@ -1,0 +1,57 @@
+// Round rules for Tag and Hot Potato. Runs in the browser now and on the multiplayer server later.
+import { step, makePlayer, buzz, mark, hitBox, TICK } from './sim.js';
+import { botInput, brain, flood, nearest, nav, SKILL } from './bots.js';
+export const RULES = { reach: 1.3, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3 };
+export class Match {
+  constructor({ mode, players, skill = 'normal' }) {
+    Object.assign(this, { mode, skill: SKILL[skill], time: 0, phase: 'count', t: RULES.count, it: -1, last: -1, lastT: 0, stun: 0, fuse: 0, fuseMax: 1, left: RULES.tagTime, ev: [], fl: null, flT: 0, hist: [], lag: {} });
+    const spots = nav().n.filter(n => n[1] === 0 && Math.hypot(n[0], n[2]) > 3), used = [];
+    this.players = players.map((q, id) => { let best = spots[0], bd = -1; for (let i = 0; i < 30; i++) { const s = spots[Math.random() * spots.length | 0], d = used.length ? Math.min(...used.map(u => Math.hypot(u[0] - s[0], u[2] - s[2]))) : 9; if (d > bd && Math.hypot(s[0], s[2]) < 17) { bd = d; best = s; } }
+      used.push(best); const p = makePlayer(best[0], best[1], best[2]); p.face = Math.atan2(-p.x, -p.z); return { ...q, id, p, alive: true, itTime: 0, rank: 0, brain: brain(), want: '' }; });
+  }
+  get waiting() { return this.phase !== 'play'; }
+  itPlayer() { return this.players[this.it] || null; }
+  canTag(o) { return o.alive && !(o.id === this.last && this.lastT > 0); }
+  itFlood() { if (!this.fl || this.time - this.flT > .2) { const i = this.itPlayer(); if (!i) return { D: new Float32Array(nav().n.length).fill(1e6) }; this.fl = flood(nearest(i.p)); this.flT = this.time; } return this.fl; }
+  give(o, from) {
+    const old = this.itPlayer(); if (old) { old.p.it = false; old.p.heat = 0; } this.last = from ? from.id : -1; this.lastT = from ? RULES.noBack : 0;
+    this.it = o.id; o.p.it = true; o.p.heat = 0; this.stun = RULES.stun; this.fl = null; o.brain.path = []; o.brain.think = 0; this.since = 0; this.ev.push({ k: from ? 'pass' : 'start', to: o.id, from: from?.id });
+  }
+  begin() {
+    const live = this.players.filter(o => o.alive); this.phase = 'play';
+    if (this.mode === 'potato') { const [a, b] = RULES.fuse, f = Math.max(RULES.fuseMin, (a + Math.random() * (b - a)) * (.62 + .38 * live.length / this.players.length)); this.fuse = this.fuseMax = f; }
+    this.give(live[Math.random() * live.length | 0]);
+  }
+  boom() {
+    const o = this.itPlayer(), p = o.p, live = this.players.filter(q => q.alive); o.alive = false; o.rank = live.length; p.it = false; p.heat = 0; this.it = -1; this.fl = null;
+    for (const q of live) if (q !== o) { const x = q.p.x - p.x, z = q.p.z - p.z, d = Math.hypot(x, q.p.y - p.y, z), h = Math.hypot(x, z) || 1; if (d < 5) { q.p.vx += x / h * 13; q.p.vz += z / h * 13; q.p.vy = 8; q.p.ground = false; } }
+    this.ev.push({ k: 'boom', who: o.id, x: p.x, y: p.y, z: p.z }); p.mode = 'fly'; p.y += .4; p.vy = 6; p.marked = 0;
+    if (live.length === 2) { live.find(q => q !== o).rank = 1; this.end(); } else { this.phase = 'gap'; this.t = RULES.gap; }
+  }
+  end() {
+    this.phase = 'over'; const i = this.itPlayer();
+    if (this.mode === 'tag') { const s = [...this.players].sort((a, b) => a.itTime - b.itTime); s.forEach((o, k) => o.rank = k && o.itTime - s[k - 1].itTime < .05 ? s[k - 1].rank : k + 1); }
+    if (i) { i.p.it = false; i.p.heat = 0; } this.it = -1; this.ev.push({ k: 'over' });
+  }
+  trick(o, w) { const rest = this.players.filter(q => q.alive).map(q => q.p); if (o.p.mode !== 'fly' || this.phase === 'over') return null;
+    if (w === 'buzz') { if (o.p.buzzCd) return null; const was = rest.map(q => q.vx + q.vz * 7 + q.vy * 3), n = buzz(o.p, rest); this.ev.push({ k: 'buzz', who: o.id, hit: this.players.filter(q => q.alive && q.p.vx + q.p.vz * 7 + q.p.vy * 3 !== was[rest.indexOf(q.p)]).map(q => q.id) }); return n; }
+    if (o.p.markCd) return null; const h = mark(o.p, rest); this.ev.push({ k: 'mark', who: o.id, hit: this.players.find(q => q.p === h)?.id }); return h; }
+  // where a player was a few ticks ago: a real person tags what they saw on their own screen
+  seen(o, by) { const n = Math.min(this.lag[by.id] | 0, this.hist.length - 1); return n > 0 && !by.bot ? this.hist[this.hist.length - 1 - n][o.id] : o.p; }
+  // inputs: { playerId: input } for real people; bots fill in their own
+  step(inputs) {
+    this.ev = []; this.time += TICK; this.lastT = Math.max(0, this.lastT - TICK); this.stun = Math.max(0, this.stun - TICK);
+    if (this.phase === 'count' || this.phase === 'gap') { this.t -= TICK; if (this.t <= 0) this.begin(); }
+    const still = { x: 0, z: 0, y: 0, jump: false };
+    for (const o of this.players) { const frozen = this.phase === 'count' || (o.id === this.it && this.stun > 0) || (this.phase === 'over' && o.bot);
+      const inp = o.bot ? (frozen ? still : botInput(this, o)) : (frozen ? still : inputs[o.id] || still); step(o.p, inp); if (o.want) { this.trick(o, o.want); o.want = ''; } }
+    this.hist.push(this.players.map(o => ({ x: o.p.x, y: o.p.y, z: o.p.z }))); if (this.hist.length > 20) this.hist.shift();
+    if (this.phase !== 'play') return this.ev;
+    const i = this.itPlayer(); i.itTime += TICK; this.since += TICK;
+    if (this.mode === 'potato') { this.fuse -= TICK; i.p.heat = Math.min(1, 1 - this.fuse / this.fuseMax); if (this.fuse <= 0) { this.boom(); return this.ev; } }
+    else { i.p.heat = Math.min(.8, this.since / RULES.tagHeat); this.left -= TICK; if (this.left <= 0) { this.end(); return this.ev; } }
+    if (!this.stun) for (const o of this.players) { if (o === i || !this.canTag(o)) continue; const q = this.seen(o, i); if (Math.hypot(q.x - i.p.x, q.z - i.p.z) >= RULES.reach || Math.abs(q.y - i.p.y) >= 1.2) continue;
+      const h = i.p.heat; this.give(o, i); if (this.mode === 'potato') o.p.heat = h; break; }
+    return this.ev;
+  }
+}

@@ -1,0 +1,59 @@
+// One room: lobby, players and the running round. Knows nothing about Cloudflare or Node;
+// worker/index.js and server.js both feed it connections.
+import { TICK } from '../public/sim.js';
+import { Match } from '../public/match.js';
+import { brain } from '../public/bots.js';
+export const MAX = 8, SNAP = 3, COLORS = ['#d8412f', '#2f7fd6', '#35a55b', '#f2c230', '#8e5bd0', '#f08a24', '#26b0aa', '#ec6fa6'];
+const BOTS = ['Pip', 'Cog', 'Bolt', 'Dot', 'Zip', 'Tock', 'Mimi'], IDLE = { x: 0, y: 0, z: 0, jump: false };
+const num = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0, r2 = v => Math.round(v * 100) / 100;
+export const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 12) || 'Toy';
+export class RoomCore {
+  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal' }; this.m = null; this.n = 0; this.tmr = null; this.idle = null; this.uid = 0; }
+  // conn: { send(text), close() }. Returns the member, or null if refused.
+  join(conn, { key, name, create }) {
+    let u = this.mem.get(key); const say = o => conn.send(JSON.stringify(o));
+    if (!u) { if (create && this.mem.size) { say({ k: 'no', why: 'taken' }); return null; } if (!create && !this.mem.size) { say({ k: 'no', why: 'none' }); return null; } if (this.mem.size >= MAX) { say({ k: 'no', why: 'full' }); return null; }
+      const used = [...this.mem.values()].map(q => q.color); u = { key, uid: ++this.uid, name: cleanName(name), color: COLORS.find(c => !used.includes(c)), pid: -1 }; this.mem.set(key, u); this.host ??= key;
+    } else if (u.conn && u.conn !== conn) u.conn.close();
+    Object.assign(u, { conn, q: [], ack: 0, last: IDLE, seen: this.clock(), quiet: 0, rtt: 80 }); const o = this.m?.players[u.pid]; if (o) o.bot = false;
+    this.idle ??= setInterval(() => this.sweep(), 5000); this.lobby(); if (this.m) this.go(u); return u;
+  }
+  leave(u, conn, forGood) { if (u.conn !== conn) return; u.conn = null; u.gone = this.clock(); const o = this.m?.players[u.pid]; if (o && o.bot === false) { o.bot = true; o.brain = brain(); }
+    if (forGood) this.mem.delete(u.key); if (this.host === u.key) this.rehost(); if (![...this.mem.values()].some(q => q.conn)) this.stop(); this.lobby(); }
+  rehost() { this.host = [...this.mem.values()].find(q => q.conn)?.key ?? null; }
+  sweep() { const t = this.clock(); for (const u of [...this.mem.values()]) { if (u.conn && t - u.seen > 20000) { const c = u.conn; c.close(); this.leave(u, c); } if (!u.conn && t - u.gone > 60000) { this.mem.delete(u.key); this.lobby(); } }
+    if (!this.mem.size) { clearInterval(this.idle); this.idle = null; this.host = null; } }
+  all(o) { const s = JSON.stringify(o); for (const u of this.mem.values()) u.conn?.send(s); }
+  lobby() { for (const u of this.mem.values()) u.conn?.send(JSON.stringify({ k: 'room', code: this.code, cfg: this.cfg, you: u.uid, host: this.mem.get(this.host)?.uid, live: !!this.m, who: [...this.mem.values()].map(q => ({ id: q.uid, name: q.name, color: q.color, on: !!q.conn })) })); }
+  msg(u, text) {
+    if (text.length > 1500) return; let d; try { d = JSON.parse(text); } catch { return; } if (!d || typeof d !== 'object') return; u.seen = this.clock();
+    if (d.k === 'i' && Array.isArray(d.a) && Number.isInteger(d.s)) { u.quiet = 0; d.a.slice(0, 12).forEach((v, i) => { const s = d.s + i; if (!Array.isArray(v) || s <= (u.q.at(-1)?.s ?? u.ack)) return; let x = num(v[0]), y = num(v[1]), z = num(v[2]); const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; } u.q.push({ s, x, y, z, jump: !!v[3] }); }); return; }
+    if (d.k === 'p') { u.conn?.send(JSON.stringify({ k: 'p', t: d.t })); if (d.r > 0) u.rtt = Math.min(400, d.r); return; }
+    if (d.k === 'trick' && this.m && this.m.players[u.pid]) { if (d.w === 'buzz' || d.w === 'mark') this.m.players[u.pid].want = d.w; return; }
+    if (d.k === 'name') { u.name = cleanName(d.name); return this.lobby(); }
+    if (u.key !== this.host || this.m && this.m.phase !== 'over') return;
+    if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; this.lobby(); }
+    if (d.k === 'start') this.start();
+  }
+  start() {
+    const on = [...this.mem.values()].filter(u => u.conn), bots = Math.min(this.cfg.bots, MAX - on.length); if (on.length + bots < 2) return;
+    const used = on.map(u => u.color), free = COLORS.filter(c => !used.includes(c)); for (const u of this.mem.values()) u.pid = -1;
+    this.m = new Match({ mode: this.cfg.mode, skill: this.cfg.skill, players: [...on.map(u => ({ name: u.name, color: u.color, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', bot: true }))] });
+    this.n = 0; this.pend = []; this.evs = {}; on.forEach((u, i) => { u.pid = i; u.q = []; u.ack = 0; u.last = IDLE; }); for (const u of on) this.go(u); this.lobby();
+    clearInterval(this.tmr); let last = this.clock(), acc = 0; this.tmr = setInterval(() => { const t = this.clock(); acc += Math.min(250, t - last) / 1000; last = t; while (acc >= TICK && this.m) { acc -= TICK; this.tick(); } }, 1000 / 60);
+  }
+  stop() { clearInterval(this.tmr); this.tmr = null; this.m = null; }
+  go(u) { u.conn?.send(JSON.stringify({ k: 'go', mode: this.m.mode, id: u.pid, players: this.m.players.map(o => ({ name: o.name, color: o.color, bot: o.bot })), s: this.snap(u) })); }
+  tick() {
+    const m = this.m, inp = {}; this.n++;
+    for (const u of this.mem.values()) { if (u.pid < 0 || !u.conn) continue; m.lag[u.pid] = Math.round((u.rtt + 100) / 1000 * 60);
+      while (u.q.length > 12) { const d = u.q.shift(); u.ack = d.s; if (d.jump) u.q[0].jump = true; } // too far behind: skip ahead, never speed up
+      const d = u.q.shift(); if (d) { u.last = d; u.ack = d.s; } else if (++u.quiet > 20) u.last = IDLE; inp[u.pid] = u.last; }
+    this.pend.push(...m.step(inp)); for (const o of m.players) if (o.p.ev) this.evs[o.id] = o.p.ev;
+    if (this.n % SNAP === 0) { for (const u of this.mem.values()) u.conn?.send(JSON.stringify({ k: 's', ...this.snap(u) })); this.pend = []; this.evs = {}; }
+    if (m.phase === 'over' && (this.over = (this.over || 0) + 1) > 200) { this.over = 0; this.stop(); this.lobby(); }
+  }
+  snap(u) { const m = this.m, o = m.players[u.pid];
+    return { n: this.n, ph: m.phase, t: r2(m.t), it: m.it, st: m.stun, l: r2(m.left), a: u.ack, me: o && !o.bot ? o.p : null, E: this.pend, R: m.phase === 'over' ? m.players.map(q => q.rank) : undefined,
+      P: m.players.map(q => { const p = q.p; return [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), r2(p.face), (p.mode === 'fly' ? 1 : 0) | (p.ground ? 2 : 0) | (p.sliding ? 4 : 0) | (q.alive ? 8 : 0) | (p.marked > 0 ? 16 : 0), r2(p.heat), Math.round(q.itTime * 10) / 10, this.evs[q.id] || 0]; }) }; }
+}

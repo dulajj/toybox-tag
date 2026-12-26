@@ -1,0 +1,11 @@
+{
+  "name": "toybox-tag",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Toybox Tag: 3D tag and hot potato with online rooms",
+  "scripts": { "start": "node server.js", "dev": "wrangler dev", "nav": "node tools/mknav.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}
