@@ -1,11 +1,11 @@
 // Round rules for Tag and Hot Potato. Runs in the browser now and on the multiplayer server later.
-import { step, makePlayer, buzz, mark, rayDist, TICK } from './sim.js';
+import { step, makePlayer, buzz, mark, rayDist, trainBump, TRAIN, TICK } from './sim.js';
 import { botInput, brain, flood, nearest, nav, SKILL } from './bots.js';
 export const RULES = { reach: 2.1, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3 };
 export class Match {
   constructor({ mode, players, skill = 'normal' }) {
     Object.assign(this, { mode, skill: SKILL[skill], time: 0, phase: 'count', t: RULES.count, it: -1, last: -1, lastT: 0, stun: 0, fuse: 0, fuseMax: 1, left: RULES.tagTime, ev: [], fl: null, flT: 0, hist: [], lag: {} });
-    const spots = nav().n.filter(n => n[1] === 0 && Math.hypot(n[0], n[2]) > 3), used = [];
+    const spots = nav().n.filter(n => n[1] === 0 && Math.hypot(n[0], n[2]) > 3 && Math.abs(Math.hypot(n[0] - TRAIN.x, n[2] - TRAIN.z) - TRAIN.r) > 1.4), used = [];
     this.players = players.map((q, id) => { let best = spots[0], bd = -1; for (let i = 0; i < 30; i++) { const s = spots[Math.random() * spots.length | 0], d = used.length ? Math.min(...used.map(u => Math.hypot(u[0] - s[0], u[2] - s[2]))) : 9; if (d > bd && Math.hypot(s[0], s[2]) < 17) { bd = d; best = s; } }
       used.push(best); const p = makePlayer(best[0], best[1], best[2]); p.face = Math.atan2(-p.x, -p.z); return { ...q, id, p, alive: true, itTime: 0, rank: 0, brain: brain(), want: '' }; });
   }
@@ -53,6 +53,7 @@ export class Match {
     const still = { x: 0, z: 0, y: 0, jump: false };
     for (const o of this.players) { const frozen = this.phase === 'count' || (o.id === this.it && this.stun > 0) || (this.phase === 'over' && o.bot);
       const inp = o.bot ? (frozen ? still : botInput(this, o)) : inputs[o.id] || still; let ev = ''; for (const i of Array.isArray(inp) ? inp : [inp]) { step(o.p, frozen ? still : i); ev ||= o.p.ev; } o.p.ev = ev; if (o.want) { this.trick(o, o.want); o.want = ''; } }
+    if (this.phase !== 'count') for (const o of this.players) if (trainBump(o.p, this.time)) this.ev.push({ k: 'bump', who: o.id });
     this.hist.push(this.players.map(o => ({ x: o.p.x, y: o.p.y, z: o.p.z }))); if (this.hist.length > 20) this.hist.shift();
     if (this.phase !== 'play') return this.ev;
     const i = this.itPlayer(); i.itTime += TICK; this.since += TICK;

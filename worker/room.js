@@ -5,15 +5,16 @@ import { Match } from '../public/match.js';
 import { brain } from '../public/bots.js';
 export const MAX = 8, SNAP = 3, COLORS = ['#d8412f', '#2f7fd6', '#35a55b', '#f2c230', '#8e5bd0', '#f08a24', '#26b0aa', '#ec6fa6'];
 const BOTS = ['Pip', 'Cog', 'Bolt', 'Dot', 'Zip', 'Tock', 'Mimi'], IDLE = { x: 0, y: 0, z: 0, jump: false };
+const TOYS = ['robot', 'bear', 'dino', 'soldier', 'duck'], toyOf = t => TOYS.includes(t) ? t : 'robot';
 const num = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0, r2 = v => Math.round(v * 100) / 100;
 export const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 12) || 'Toy';
 export class RoomCore {
   constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal' }; this.m = null; this.n = 0; this.tmr = null; this.idle = null; this.uid = 0; }
   // conn: { send(text), close() }. Returns the member, or null if refused.
-  join(conn, { key, name, create }) {
+  join(conn, { key, name, create, toy }) {
     let u = this.mem.get(key); const say = o => conn.send(JSON.stringify(o));
     if (!u) { if (create && this.mem.size) { say({ k: 'no', why: 'taken' }); return null; } if (!create && !this.mem.size) { say({ k: 'no', why: 'none' }); return null; } if (this.mem.size >= MAX) { say({ k: 'no', why: 'full' }); return null; }
-      const used = [...this.mem.values()].map(q => q.color); u = { key, uid: ++this.uid, name: cleanName(name), color: COLORS.find(c => !used.includes(c)), pid: -1 }; this.mem.set(key, u); this.host ??= key;
+      const used = [...this.mem.values()].map(q => q.color); u = { key, uid: ++this.uid, name: cleanName(name), toy: toyOf(toy), color: COLORS.find(c => !used.includes(c)), pid: -1 }; this.mem.set(key, u); this.host ??= key;
     } else if (u.conn && u.conn !== conn) u.conn.close();
     Object.assign(u, { conn, q: [], ack: 0, seen: this.clock(), quiet: 0, bank: 0, rtt: 80, view: 100 }); const o = this.m?.players[u.pid]; if (o) o.bot = false;
     this.idle ??= setInterval(() => this.sweep(), 5000); this.lobby(); if (this.m) this.go(u); return u;
@@ -30,6 +31,7 @@ export class RoomCore {
     if (d.k === 'i' && Array.isArray(d.a) && Number.isInteger(d.s)) { if (d.g !== u.g) return; u.quiet = 0; d.a.slice(0, 12).forEach((v, i) => { const s = d.s + i; if (!Array.isArray(v) || s <= (u.q.at(-1)?.s ?? u.ack)) return; let x = num(v[0]), y = num(v[1]), z = num(v[2]); const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; } u.q.push({ s, x, y, z, jump: !!v[3], hit: !!v[4], aim: Number.isFinite(v[5]) ? v[5] : 0 }); }); return; }
     if (d.k === 'p') { u.conn?.send(JSON.stringify({ k: 'p', t: d.t })); if (d.r > 0) u.rtt = Math.min(400, d.r); if (d.d > 0) u.view = Math.min(200, d.d); return; }
     if (d.k === 'trick' && this.m && this.m.players[u.pid]) { if (d.w === 'buzz' || d.w === 'mark') this.m.players[u.pid].want = d.w; return; }
+    if (d.k === 'toy') { u.toy = toyOf(d.toy); return this.lobby(); }
     if (d.k === 'name') { u.name = cleanName(d.name); return this.lobby(); }
     if (u.key !== this.host || this.m && this.m.phase !== 'over') return;
     if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; this.lobby(); }
@@ -38,13 +40,13 @@ export class RoomCore {
   start() {
     const on = [...this.mem.values()].filter(u => u.conn), bots = Math.min(this.cfg.bots, MAX - on.length); if (on.length + bots < 2) return;
     const used = on.map(u => u.color), free = COLORS.filter(c => !used.includes(c)); for (const u of this.mem.values()) u.pid = -1;
-    this.m = new Match({ mode: this.cfg.mode, skill: this.cfg.skill, players: [...on.map(u => ({ name: u.name, color: u.color, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', bot: true }))] });
+    this.m = new Match({ mode: this.cfg.mode, skill: this.cfg.skill, players: [...on.map(u => ({ name: u.name, color: u.color, toy: u.toy, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', toy: TOYS[(i + 1) % 5], bot: true }))] });
     this.n = 0; this.pend = []; this.evs = {}; on.forEach((u, i) => { u.pid = i; u.q = []; u.ack = 0; u.bank = 0; u.quiet = 0; }); for (const u of on) this.go(u); this.lobby();
     clearInterval(this.tmr); let last = this.clock(), acc = 0; this.tmr = setInterval(() => { const t = this.clock(); acc += Math.min(250, t - last) / 1000; last = t; while (acc >= TICK && this.m) { acc -= TICK; this.tick(); } }, 1000 / 60);
   }
   stop() { clearInterval(this.tmr); this.tmr = null; this.m = null; }
   // g marks this session's inputs, so late ones from before a reconnect or an earlier round are ignored
-  go(u) { u.g = (u.g || 0) + 1; u.q = []; u.ack = 0; u.conn?.send(JSON.stringify({ k: 'go', g: u.g, mode: this.m.mode, id: u.pid, players: this.m.players.map(o => ({ name: o.name, color: o.color, bot: o.bot })), s: this.snap(u) })); }
+  go(u) { u.g = (u.g || 0) + 1; u.q = []; u.ack = 0; u.conn?.send(JSON.stringify({ k: 'go', g: u.g, mode: this.m.mode, id: u.pid, players: this.m.players.map(o => ({ name: o.name, color: o.color, toy: o.toy, bot: o.bot })), s: this.snap(u) })); }
   tick() {
     const m = this.m, inp = {}; this.n++;
     for (const u of this.mem.values()) { if (u.pid < 0 || !u.conn) continue; m.lag[u.pid] = Math.min(19, Math.round((u.rtt + u.view) / 1000 * 60));

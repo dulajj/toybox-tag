@@ -7,7 +7,7 @@ const srv = http.createServer((q, r) => { const p = path.join(root, decodeURICom
 new WebSocketServer({ server: srv, path: '/live', maxPayload: 4096 }).on('connection', (ws, q) => {
   const s = new URL(q.url, 'http://x').searchParams, code = s.get('room') || '', key = s.get('key') || ''; if (!/^[A-Z]{4}$/.test(code) || !/^[0-9a-f]{24}$/.test(key)) return ws.close();
   if (!rooms.has(code)) rooms.set(code, new RoomCore(code, () => performance.now())); const room = rooms.get(code), line = () => { let at = 0; return f => { if (!lag && !jit) return f(); const t = performance.now(); at = Math.max(at, t + lag / 2 + Math.random() ** 3 * jit); setTimeout(f, at - t); }; }, later = line(), back = line();
-  const conn = { send: t => back(() => ws.readyState === 1 && ws.send(t)), close: () => back(() => ws.close()) }, u = room.join(conn, { key, name: s.get('name'), create: s.get('create') === '1' }); if (!u) return conn.close();
+  const conn = { send: t => back(() => ws.readyState === 1 && ws.send(t)), close: () => back(() => ws.close()) }, u = room.join(conn, { key, name: s.get('name'), toy: s.get('toy'), create: s.get('create') === '1' }); if (!u) return conn.close();
   ws.on('message', b => later(() => { const t = b.toString(); if (t === '{"k":"bye"}') { room.leave(u, conn, true); return ws.close(); } room.msg(u, t); })); ws.on('close', () => room.leave(u, conn)); ws.on('error', () => {});
 });
 srv.listen(process.env.PORT || 3000, () => console.log('Toybox Tag on http://localhost:' + (process.env.PORT || 3000)));

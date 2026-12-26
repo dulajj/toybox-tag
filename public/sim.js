@@ -91,7 +91,7 @@ span(20, 22.1, 0, 2.1, -19.6, -17, yel); span(13.9, 16, 4.3, 6.4, -19.6, -17, bl
 // board games
 span(13.4, 19, 0, 1.3, 13.8, 19, '#7a4ea3', { t: 'book' }); span(14, 18.6, 1.3, 2.5, 14.4, 18.8, '#e97b2e', { t: 'book' }); span(14.6, 17.6, 2.5, 4.4, 15.4, 18.4, '#26a09a', { t: 'book' });
 // loose blocks
-box(-3.5, 0, -4.6, 2, 2, 2, '#e97b2e', { t: 'P' }); box(14.5, 0, -7.5, 2, 2, 2, grn, { t: 'D' }); box(15.4, 0, 6, 2, 2, 2, red, { t: 'A' });
+box(-5.6, 0, -6, 2, 2, 2, '#e97b2e', { t: 'P' }); box(14.5, 0, -7.5, 2, 2, 2, grn, { t: 'D' }); box(15.4, 0, 6, 2, 2, 2, red, { t: 'A' });
 
 export const SPAWN = { x: 0, y: 0, z: 5 };
 export const stars = [[-19.5, .9, -12], [-19.5, 1.1, 15.5], [-6.15, 8.8, 13.8], [1.5, 9.2, -19.2], [-1, 14.8, -18.6], [-24.2, 10.2, -9], [22, 15.8, -6], [22.5, 17.9, 8]];
@@ -166,6 +166,12 @@ export function step(p, inp, dt = TICK) {
   }
   if (mv > .1 && !p.lock) { let d = Math.atan2(inp.x, inp.z) - p.face; d = Math.atan2(Math.sin(d), Math.cos(d)); p.face += d * Math.min(1, dt * 14); }
 }
+// The toy train circles the rug. Its place depends only on the round's clock, so everyone sees it in the same spot.
+export const TRAIN = { x: 3, z: 2.4, r: 8.2, cars: 4, gap: 1.3, speed: 4.5 };
+export function trainCar(t, i) { const a = (t * TRAIN.speed - i * TRAIN.gap) / TRAIN.r; return { x: TRAIN.x + Math.cos(a) * TRAIN.r, z: TRAIN.z + Math.sin(a) * TRAIN.r, face: Math.atan2(-Math.sin(a), Math.cos(a)) }; }
+export function trainBump(p, t) { // running into it bounces you up and off the track
+  if (p.mode !== 'toy' || p.y > .75 || p.vy > 1) return false;
+  for (let i = 0; i < TRAIN.cars; i++) { const c = trainCar(t, i); if (Math.hypot(p.x - c.x, p.z - c.z) > .74) continue; const x = p.x - TRAIN.x, z = p.z - TRAIN.z, d = Math.hypot(x, z) || 1, s = d > TRAIN.r ? 1 : -1; p.vx += x / d * s * 5; p.vz += z / d * s * 5; p.vy = 9.5; p.ground = false; p.coyote = 0; return true; } return false; }
 // fly tricks
 export function buzz(fly, others) {
   if (fly.buzzCd) return 0; fly.buzzCd = T.buzzCd; let n = 0;

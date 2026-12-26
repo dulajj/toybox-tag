@@ -20,7 +20,7 @@ export class Room extends DurableObject {
   async fetch(req) {
     const q = new URL(req.url).searchParams, [client, ws] = Object.values(new WebSocketPair()); ws.accept(); this.core ??= new RoomCore(q.get('room'));
     const conn = { send: s => { try { ws.send(s); } catch {} }, close: () => { try { ws.close(1000, 'bye'); } catch {} } };
-    const u = this.core.join(conn, { key: q.get('key'), name: q.get('name'), create: q.get('create') === '1' });
+    const u = this.core.join(conn, { key: q.get('key'), name: q.get('name'), toy: q.get('toy'), create: q.get('create') === '1' });
     if (!u) { conn.close(); return new Response(null, { status: 101, webSocket: client }); }
     let budget = RATE * 2, at = Date.now(), done = false; const end = good => { if (!done) { done = true; this.core.leave(u, conn, good); } };
     ws.addEventListener('message', e => { const now = Date.now(); budget = Math.min(RATE * 2, budget + (now - at) / 1000 * RATE); at = now; if (typeof e.data !== 'string' || budget < 1) return; budget--; if (e.data === '{"k":"bye"}') { end(true); return conn.close(); } this.core.msg(u, e.data); });
