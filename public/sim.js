@@ -10,6 +10,7 @@ export const T = { // tune the feel here
   itSpeed: 1.27, heatSpeed: .3, heatJump: .14, heatSlip: .8,
   swing: .22, hitCd: .6, // how long a hit stays live, and the wait before the next one
   fly: 11, flyAccel: 5,
+  swatPush: 19, dazed: 1.1,
   buzzRange: 3.2, buzzPush: 11, buzzCd: 1.5, markRange: 14, markTime: 3, markCd: 6
 };
 export const boxes = [];
@@ -100,7 +101,7 @@ export const dummies = [[7, 0, 14.6, '#8e5bd0'], [-18, 0, -6, '#35a55b'], [22.6,
 const SIZE = { toy: [.36, 1.15], fly: [.22, .4] };
 export function makePlayer(x, y, z) {
   return { x, y, z, vx: 0, vy: 0, vz: 0, face: Math.PI, mode: 'toy', ground: false, coyote: 0, buf: 0, held: false,
-    wx: 0, wz: 0, wallT: 0, sliding: false, lx: 0, lz: 0, kicks: 0, lock: 0, buzzCd: 0, markCd: 0, marked: 0, it: false, heat: 0, swing: 0, hitCd: 0, aim: 0, ev: '' };
+    wx: 0, wz: 0, wallT: 0, sliding: false, lx: 0, lz: 0, kicks: 0, lock: 0, buzzCd: 0, markCd: 0, marked: 0, it: false, heat: 0, swing: 0, hitCd: 0, aim: 0, dazed: 0, ev: '' };
 }
 export function hitBox(p, x, y, z, skip = 0) {
   const [r, h] = SIZE[p.mode], e = 1e-4;
@@ -126,9 +127,10 @@ const toward = (v, t, m) => v < t ? Math.min(t, v + m) : Math.max(t, v - m);
 // input: { x, z: wanted direction in the world (length 0..1), y: fly up/down, jump, hit, aim: camera direction }
 export function step(p, inp, dt = TICK) {
   p.ev = '';
-  for (const k of ['buzzCd', 'markCd', 'marked', 'lock', 'swing', 'hitCd', 'wallT', 'coyote', 'buf']) p[k] = Math.max(0, p[k] - dt);
+  for (const k of ['buzzCd', 'markCd', 'marked', 'lock', 'swing', 'hitCd', 'dazed', 'wallT', 'coyote', 'buf']) p[k] = Math.max(0, p[k] - dt);
   if (p.mode === 'fly') {
-    const s = T.fly, k = 1 - Math.exp(-T.flyAccel * dt);
+    if (p.dazed) inp = { x: 0, y: -.35, z: 0 }; // swatted: tumbles away and can't steer for a moment
+    const s = T.fly, k = 1 - Math.exp(-(p.dazed ? 1.5 : T.flyAccel) * dt);
     p.vx += (inp.x * s - p.vx) * k; p.vz += (inp.z * s - p.vz) * k; p.vy += (inp.y * s - p.vy) * k;
     slideXZ(p, 'x', p.vx * dt); slideXZ(p, 'z', p.vz * dt); moveY(p, p.vy * dt);
     if (inp.x || inp.z) p.face = Math.atan2(inp.x, inp.z);

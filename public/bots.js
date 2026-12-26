@@ -56,12 +56,13 @@ export function botInput(m, me) {
       out = follow(b, p);
     } else { if (b.path.length) out = follow(b, p); else if (--b.rest < 0 && p.ground) { b.rest = 40 + Math.random() * 130; const g = flood(here), c = []; g.D.forEach((d, i) => { if (d > 30 && d < 200 && f.D[i] > 150) c.push(i); }); if (c.length) b.path = route(g, c[Math.random() * c.length | 0]); b.st = { t: 0 }; } }
   }
+  if (it !== me && !p.hitCd && !m.waiting) for (const f of m.players) if (f.p.mode === 'fly' && !f.p.dazed && Math.hypot(f.p.x - p.x, f.p.z - p.z) < 1.9 && Math.abs(f.p.y - p.y - .5) < 1.6 && Math.random() < sk.hit * .3) out = { ...out, hit: true, aim: Math.atan2(f.p.x - p.x, f.p.z - p.z) };
   const air = !p.ground && b.path[0]?.[1], s = air ? 1 : sk.speed; return { ...out, x: out.x * s, z: out.z * s };
 }
 function flyInput(m, me) {
   const p = me.p, b = me.brain, live = m.players.filter(o => o.alive); if (!live.length) return NO;
   if (!b.tgt?.alive || b.trick <= 0) { b.tgt = live[Math.random() * live.length | 0]; if (b.trick <= 0) b.trick = 360 + Math.random() * 420; }
-  const a = m.time * .9 + b.slot, close = b.trick < 100, r = close ? 0 : 4, t = b.tgt.p; b.trick--;
+  const a = m.time * .9 + b.slot, close = b.trick < 100 && m.fly.buzz, r = close ? 0 : 4, t = b.tgt.p; b.trick--;
   let x = t.x + Math.cos(a) * r - p.x, y = t.y + (close ? .7 : 3.2 + Math.sin(a * 1.7)) - p.y, z = t.z + Math.sin(a) * r - p.z; const l = Math.hypot(x, y, z) || 1;
   if (close && l < 1.8) { me.want = 'buzz'; b.trick = 0; } else if (b.trick === 150 && Math.random() < .5) me.want = 'mark';
   if (Math.hypot(p.vx, p.vz) < 1 && l > 5) y += 5; const k = Math.min(1, l / 3) / (Math.hypot(x, y, z) || 1); return { x: x * k, y: y * k, z: z * k, jump: false };

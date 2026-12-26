@@ -9,7 +9,7 @@ const TOYS = ['robot', 'bear', 'dino', 'soldier', 'duck'], toyOf = t => TOYS.inc
 const num = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0, r2 = v => Math.round(v * 100) / 100;
 export const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 12) || 'Toy';
 export class RoomCore {
-  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal' }; this.m = null; this.n = 0; this.tmr = null; this.idle = null; this.uid = 0; }
+  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal', buzz: true, spot: true }; this.m = null; this.n = 0; this.tmr = null; this.idle = null; this.uid = 0; }
   // conn: { send(text), close() }. Returns the member, or null if refused.
   join(conn, { key, name, create, toy }) {
     let u = this.mem.get(key); const say = o => conn.send(JSON.stringify(o));
@@ -34,19 +34,19 @@ export class RoomCore {
     if (d.k === 'toy') { u.toy = toyOf(d.toy); return this.lobby(); }
     if (d.k === 'name') { u.name = cleanName(d.name); return this.lobby(); }
     if (u.key !== this.host || this.m && this.m.phase !== 'over') return;
-    if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; this.lobby(); }
+    if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; for (const k of ['buzz', 'spot']) if (typeof c[k] === 'boolean') this.cfg[k] = c[k]; this.lobby(); }
     if (d.k === 'start') this.start();
   }
   start() {
     const on = [...this.mem.values()].filter(u => u.conn), bots = Math.min(this.cfg.bots, MAX - on.length); if (on.length + bots < 2) return;
     const used = on.map(u => u.color), free = COLORS.filter(c => !used.includes(c)); for (const u of this.mem.values()) u.pid = -1;
-    this.m = new Match({ mode: this.cfg.mode, skill: this.cfg.skill, players: [...on.map(u => ({ name: u.name, color: u.color, toy: u.toy, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', toy: TOYS[(i + 1) % 5], bot: true }))] });
+    this.m = new Match({ mode: this.cfg.mode, skill: this.cfg.skill, fly: this.cfg, players: [...on.map(u => ({ name: u.name, color: u.color, toy: u.toy, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', toy: TOYS[(i + 1) % 5], bot: true }))] });
     this.n = 0; this.pend = []; this.evs = {}; on.forEach((u, i) => { u.pid = i; u.q = []; u.ack = 0; u.bank = 0; u.quiet = 0; }); for (const u of on) this.go(u); this.lobby();
     clearInterval(this.tmr); let last = this.clock(), acc = 0; this.tmr = setInterval(() => { const t = this.clock(); acc += Math.min(250, t - last) / 1000; last = t; while (acc >= TICK && this.m) { acc -= TICK; this.tick(); } }, 1000 / 60);
   }
   stop() { clearInterval(this.tmr); this.tmr = null; this.m = null; }
   // g marks this session's inputs, so late ones from before a reconnect or an earlier round are ignored
-  go(u) { u.g = (u.g || 0) + 1; u.q = []; u.ack = 0; u.conn?.send(JSON.stringify({ k: 'go', g: u.g, mode: this.m.mode, id: u.pid, players: this.m.players.map(o => ({ name: o.name, color: o.color, toy: o.toy, bot: o.bot })), s: this.snap(u) })); }
+  go(u) { u.g = (u.g || 0) + 1; u.q = []; u.ack = 0; u.conn?.send(JSON.stringify({ k: 'go', g: u.g, mode: this.m.mode, fly: this.m.fly, id: u.pid, players: this.m.players.map(o => ({ name: o.name, color: o.color, toy: o.toy, bot: o.bot })), s: this.snap(u) })); }
   tick() {
     const m = this.m, inp = {}; this.n++;
     for (const u of this.mem.values()) { if (u.pid < 0 || !u.conn) continue; m.lag[u.pid] = Math.min(19, Math.round((u.rtt + u.view) / 1000 * 60));
@@ -61,5 +61,5 @@ export class RoomCore {
   }
   snap(u) { const m = this.m, o = m.players[u.pid];
     return { n: this.n, ph: m.phase, t: r2(m.t), it: m.it, st: m.stun, l: r2(m.left), a: u.ack, me: o && !o.bot ? o.p : null, E: this.pend, R: m.phase === 'over' ? m.players.map(q => q.rank) : undefined,
-      P: m.players.map(q => { const p = q.p; return [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), r2(p.face), (p.mode === 'fly' ? 1 : 0) | (p.ground ? 2 : 0) | (p.sliding ? 4 : 0) | (q.alive ? 8 : 0) | (p.marked > 0 ? 16 : 0) | (p.swing > 0 ? 32 : 0), r2(p.heat), Math.round(q.itTime * 10) / 10, this.evs[q.id] || 0]; }) }; }
+      P: m.players.map(q => { const p = q.p; return [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), r2(p.face), (p.mode === 'fly' ? 1 : 0) | (p.ground ? 2 : 0) | (p.sliding ? 4 : 0) | (q.alive ? 8 : 0) | (p.marked > 0 ? 16 : 0) | (p.swing > 0 ? 32 : 0) | (p.dazed > 0 ? 64 : 0), r2(p.heat), Math.round(q.itTime * 10) / 10, this.evs[q.id] || 0]; }) }; }
 }

@@ -1,9 +1,10 @@
 // Round rules for Tag and Hot Potato. Runs in the browser now and on the multiplayer server later.
-import { step, makePlayer, buzz, mark, rayDist, trainBump, TRAIN, TICK } from './sim.js';
+import { step, makePlayer, buzz, mark, rayDist, trainBump, TRAIN, T, TICK } from './sim.js';
 import { botInput, brain, flood, nearest, nav, SKILL } from './bots.js';
 export const RULES = { reach: 2.1, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3 };
 export class Match {
-  constructor({ mode, players, skill = 'normal' }) {
+  constructor({ mode, players, skill = 'normal', fly = {} }) {
+    this.fly = { buzz: fly.buzz !== false, spot: fly.spot !== false }; // what the host lets flies do
     Object.assign(this, { mode, skill: SKILL[skill], time: 0, phase: 'count', t: RULES.count, it: -1, last: -1, lastT: 0, stun: 0, fuse: 0, fuseMax: 1, left: RULES.tagTime, ev: [], fl: null, flT: 0, hist: [], lag: {} });
     const spots = nav().n.filter(n => n[1] === 0 && Math.hypot(n[0], n[2]) > 3 && Math.abs(Math.hypot(n[0] - TRAIN.x, n[2] - TRAIN.z) - TRAIN.r) > 1.4), used = [];
     this.players = players.map((q, id) => { let best = spots[0], bd = -1; for (let i = 0; i < 30; i++) { const s = spots[Math.random() * spots.length | 0], d = used.length ? Math.min(...used.map(u => Math.hypot(u[0] - s[0], u[2] - s[2]))) : 9; if (d > bd && Math.hypot(s[0], s[2]) < 17) { bd = d; best = s; } }
@@ -33,11 +34,16 @@ export class Match {
     if (this.mode === 'tag') { const s = [...this.players].sort((a, b) => a.itTime - b.itTime); s.forEach((o, k) => o.rank = k && o.itTime - s[k - 1].itTime < .05 ? s[k - 1].rank : k + 1); }
     if (i) { i.p.it = false; i.p.heat = 0; } this.it = -1; this.ev.push({ k: 'over' });
   }
-  trick(o, w) { const rest = this.players.filter(q => q.alive).map(q => q.p); if (o.p.mode !== 'fly' || this.phase === 'over') return null;
+  trick(o, w) { const rest = this.players.filter(q => q.alive).map(q => q.p); if (o.p.mode !== 'fly' || this.phase === 'over' || o.p.dazed || !this.fly[w === 'buzz' ? 'buzz' : 'spot']) return null;
     if (w === 'buzz') { if (o.p.buzzCd) return null; const was = rest.map(q => q.vx + q.vz * 7 + q.vy * 3), n = buzz(o.p, rest); this.ev.push({ k: 'buzz', who: o.id, hit: this.players.filter(q => q.alive && q.p.vx + q.p.vz * 7 + q.p.vy * 3 !== was[rest.indexOf(q.p)]).map(q => q.id) }); return n; }
     if (o.p.markCd) return null; const h = mark(o.p, rest); this.ev.push({ k: 'mark', who: o.id, hit: this.players.find(q => q.p === h)?.id }); return h; }
   // where a player was a few ticks ago: a real person tags what they saw on their own screen
   seen(o, by) { const n = Math.min(this.lag[by.id] | 0, this.hist.length - 1); return n > 0 && !by.bot ? this.hist[this.hist.length - 1 - n][o.id] : o.p; }
+  // is q close enough, in front of p, and not behind something?
+  inFront(p, q, reach, tall) { const x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, d = Math.hypot(x, z); if (d >= reach || Math.abs(y) > tall) return false; const f = (a) => (x * Math.sin(a) + z * Math.cos(a)) / (d || 1); if (d > .8 && Math.max(f(p.face), f(p.aim)) < .3) return false; const l = Math.hypot(x, y, z) || 1; return rayDist({ x: p.x, y: p.y + .6, z: p.z }, { x: x / l, y: y / l, z: z / l }, l, 0) >= l - .01; }
+  // any living toy can swat flies away, with or without the bomb
+  swat(o) { for (const f of this.players) { if (f.p.mode !== 'fly' || f.p.dazed > T.dazed - .3) continue; const q = this.seen(f, o), p = o.p; if (!this.inFront(p, { x: q.x, y: q.y - .5, z: q.z }, 2.5, 1.9)) continue; const x = q.x - p.x, z = q.z - p.z, d = Math.hypot(x, z), a = d > .3 ? Math.atan2(x, z) : p.aim;
+    f.p.vx = Math.sin(a) * T.swatPush; f.p.vz = Math.cos(a) * T.swatPush; f.p.vy = 6; f.p.dazed = T.dazed; f.p.buzzCd = Math.max(f.p.buzzCd, 2); this.ev.push({ k: 'swat', who: o.id, to: f.id }); } }
   // whoever holds the bomb (or is it) lands a hit on the nearest toy in front of them; anyone else's hits do nothing
   strike(i) {
     const p = i.p; let best = null, bd = RULES.reach, bx = 0, bz = 0;
@@ -55,6 +61,7 @@ export class Match {
       const inp = o.bot ? (frozen ? still : botInput(this, o)) : inputs[o.id] || still; let ev = ''; for (const i of Array.isArray(inp) ? inp : [inp]) { step(o.p, frozen ? still : i); ev ||= o.p.ev; } o.p.ev = ev; if (o.want) { this.trick(o, o.want); o.want = ''; } }
     if (this.phase !== 'count') for (const o of this.players) if (trainBump(o.p, this.time)) this.ev.push({ k: 'bump', who: o.id });
     this.hist.push(this.players.map(o => ({ x: o.p.x, y: o.p.y, z: o.p.z }))); if (this.hist.length > 20) this.hist.shift();
+    if (this.phase === 'play' || this.phase === 'gap') for (const o of this.players) if (o.alive && o.p.swing > 0) this.swat(o);
     if (this.phase !== 'play') return this.ev;
     const i = this.itPlayer(); i.itTime += TICK; this.since += TICK;
     if (this.mode === 'potato') { this.fuse -= TICK; i.p.heat = Math.min(1, 1 - this.fuse / this.fuseMax); if (this.fuse <= 0) { this.boom(); return this.ev; } }
