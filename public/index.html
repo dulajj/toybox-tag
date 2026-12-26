@@ -107,7 +107,7 @@ const canvas = $('c'), scene = new THREE.Scene();
 let R; try { R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch { $('go').textContent = '3D is turned off in this browser'; throw 0; }
 // graphics: phones start on Low, computers on High, and anyone can switch
-let gfx = ''; try { gfx = localStorage.getItem('toytag-gfx') || ''; } catch {} const low = gfx ? gfx === 'low' : isTouch;
+let fast = 0, rises = 0; let gfx = ''; try { gfx = localStorage.getItem('toytag-gfx') || ''; } catch {} const low = gfx ? gfx === 'low' : isTouch;
 let ratio = Math.min(devicePixelRatio || 1, isTouch ? 1.5 : low ? 1.25 : 1.75);
 R.shadowMap.enabled = true; R.shadowMap.type = low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
@@ -123,10 +123,12 @@ const kit = makeKit(THREE), { mat, mesh } = kit,  fx = makeFx(THREE, kit, scene,
 const worlds = {}; let room = null, mapId = '';
 function setWorld(id) {
   if (!MAPS[id]) id = 'bedroom'; S.useMap(id, 0); if (mapId === id) return; mapId = id; if (!worlds[id]) worlds[id] = buildMap(id, THREE, kit, scene, R, low, art); for (const k in worlds) worlds[k].root.visible = k === id;
-  room = worlds[id]; art.use(room.shade, room.tint); scene.fog = room.fog; scene.background = room.bg; stars.forEach((s, i) => { const [x, y, z] = MAPS[id].stars[i]; s.m.position.set(x, y, z); s.y = y; }); fx.clear();
+  const fresh = room !== worlds[id] && !worlds[id].ready; room = worlds[id]; room.ready = true; art.use(room.shade, room.tint); scene.fog = room.fog; scene.background = room.bg; stars.forEach((s, i) => { const [x, y, z] = MAPS[id].stars[i]; s.m.position.set(x, y, z); s.y = y; }); fx.clear(); if (fresh) R.compile(scene, cam); // get every surface ready now instead of in the middle of a round
+ 
 }
 const navLoads = {}, loadNav = id => hasNav(id) ? Promise.resolve() : navLoads[id] ??= fetch(`./nav/${id}.json`).then(r => r.json()).then(n => setNav(id, n)).catch(e => { delete navLoads[id]; throw e; });
 
+const top = ratio; // sharpness comes back when there is speed to spare, but only tries a few times
 /* ---------- characters ---------- */
 const ink = mat('#231a18');
 function makeFly() {
@@ -430,7 +432,7 @@ function frame(t) {
   if (playing || live) { acc += dt; while (acc >= S.TICK && (playing || live)) { tick(); acc -= S.TICK; } acc = Math.min(acc, S.TICK); } draw(dt);
   frames++; ft += raw; if (match ? now * 4 % 1 < dt * 4 : ft >= 1) { board(); $('time').textContent = mmss(match ? Math.ceil(match.left) : time); }
   if (ft >= 1) { const f = Math.round(frames / ft); $('fps').textContent = f + ' fps' + (live ? `, ${Math.round(net.ping)} ms` : '');
-    if (playing && !document.hidden && f > 6 && f < 48 && ++slow >= 2 && ratio > .7) { ratio = Math.max(.7, Math.min(ratio, R.getPixelRatio()) * .85); size(); slow = 0; } else if (f >= 48) slow = 0; // drop sharpness before smoothness
+    if (playing && !document.hidden && f > 6 && f < 48 && ++slow >= 2 && ratio > .7) { ratio = Math.max(.7, Math.min(ratio, R.getPixelRatio()) * .85); size(); slow = fast = 0; } else if (f >= 48) slow = 0; if (playing && !document.hidden && f >= 56 && ratio < top && rises < 3) { if (++fast >= 8) { ratio = Math.min(top, ratio * 1.18); size(); fast = 0; rises++; } } else if (f < 56) fast = 0; // drop sharpness before smoothness
     frames = ft = 0; }
 }
 setWorld(MAPS[cfg.map] ? cfg.map : 'bedroom'); lobby(); menu(); ui(); board(); setTab('live'); try { $('name').value = localStorage.getItem('toytag-name') || ''; } catch {}
