@@ -1,6 +1,6 @@
 # Toybox Tag
 
-3D hot potato and tag for tiny toys in a giant bedroom. Up to 8 players in a room, on computers and phones.
+3D pass-the-bomb and tag for tiny toys in a giant bedroom. Up to 8 players in a room, on computers and phones.
 
 - `public/` the game. `sim.js` (movement and room layout), `match.js` (rules) and `bots.js` run in the browser and on the server.
 - `worker/` the Cloudflare server. Each room is one Durable Object, and `room.js` holds the room logic.

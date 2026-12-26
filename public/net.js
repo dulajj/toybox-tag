@@ -27,7 +27,7 @@ export class Net {
   snap(s, first) {
     const m = this.m, t = s.n * TICK, off = t - performance.now() / 1000; if (this.off !== null) this.jit = Math.max(Math.min(.12, this.off - off), this.jit * .993); this.off = this.off === null || Math.abs(off - this.off) > .4 ? off : this.off + (off - this.off) * .06;
     this.snaps.push(s); if (this.snaps.length > 30) this.snaps.shift(); Object.assign(m, { phase: s.ph, t: s.t, it: s.it, left: s.l, stun: s.st });
-    s.P.forEach((a, i) => { const o = m.players[i], p = o.p; o.alive = !!(a[7] & 8); o.itTime = a[9]; if (s.R) o.rank = s.R[i]; p.it = i === s.it; if (i !== this.id) { p.heat = a[8]; p.marked = a[7] & 16 ? 1 : 0; if (a[10]) p.ev = a[10]; } });
+    s.P.forEach((a, i) => { const o = m.players[i], p = o.p; o.alive = !!(a[7] & 8); o.itTime = a[9]; if (s.R) o.rank = s.R[i]; p.it = i === s.it; if (i !== this.id) { p.heat = a[8]; p.marked = a[7] & 16 ? 1 : 0; p.swing = a[7] & 32 ? .1 : 0; if (a[10]) p.ev = a[10]; } });
     if (s.me) { const p = m.players[this.id].p, x = p.x, y = p.y, z = p.z, mode = p.mode; while (this.pend.length && this.pend[0].s <= s.a) this.pend.shift(); if (first) this.seq = s.a; Object.assign(p, s.me);
       let st = s.st; for (const i of this.pend) { this.move(p, i, st); st -= TICK; } p.ev = '';
       const dx = x - p.x, dy = y - p.y, dz = z - p.z, d = Math.hypot(dx, dy, dz); this.last = d; if (first || d > 3) this.err = { x: 0, y: 0, z: 0 }; else { this.err.x += dx; this.err.y += dy; this.err.z += dz; } this.on('fix', { dx, dy, dz, snap: first || d > 3, mode: mode !== p.mode }); }
@@ -37,7 +37,7 @@ export class Net {
   // one tick of your own movement, shown at once and sent to the server
   tick(inp) {
     const m = this.m; if (m.phase === 'count') m.t -= TICK; m.stun = Math.max(0, m.stun - TICK); if (this.id < 0 || !this.ws) return;
-    const q = v => Math.round(v * 1000) / 1000, i = { s: ++this.seq, x: q(inp.x), y: q(inp.y), z: q(inp.z), jump: inp.jump }; this.pend.push(i); if (this.pend.length > 90) this.pend.shift(); this.out.push([i.x, i.y, i.z, i.jump ? 1 : 0]);
+    const q = v => Math.round(v * 1000) / 1000, i = { s: ++this.seq, x: q(inp.x), y: q(inp.y), z: q(inp.z), jump: inp.jump, hit: !!inp.hit, aim: q(inp.aim || 0) }; this.pend.push(i); if (this.pend.length > 90) this.pend.shift(); this.out.push(i.hit ? [i.x, i.y, i.z, i.jump ? 1 : 0, 1, i.aim] : [i.x, i.y, i.z, i.jump ? 1 : 0]);
     if (this.out.length >= 3) { this.send({ k: 'i', g: this.g, s: i.s - this.out.length + 1, a: this.out }); this.out = []; } this.move(m.players[this.id].p, i, m.stun);
   }
   // place everyone else between two known moments

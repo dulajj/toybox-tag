@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Toybox Tag</title>
-<meta name="claude:search" content="A third-person 3D browser party game where you are a tiny wind-up toy robot in a giant bedroom. Play Hot Potato or Tag with friends in online rooms or against computer players, running, jumping and kicking off walls. Knocked-out toys come back as flies that buzz the survivors. A free play mode has eight stars to collect. Works with keyboard and mouse or touch controls.">
-<meta name="description" content="Hot potato and tag for tiny toys in a giant bedroom. Make a room, send the code, play together.">
-<meta property="og:title" content="Toybox Tag"><meta property="og:description" content="You're a tiny toy in a giant bedroom. Don't get caught holding the potato.">
+<meta name="claude:search" content="A third-person 3D browser party game where you are a tiny wind-up toy robot in a giant bedroom. Play Toy Bomb (hot potato) or Tag with friends in online rooms or against computer players, running, jumping and kicking off walls. Knocked-out toys come back as flies that buzz the survivors. A free play mode has eight stars to collect. Works with keyboard and mouse or touch controls.">
+<meta name="description" content="Pass the bomb and tag for tiny toys in a giant bedroom. Make a room, send the code, play together.">
+<meta property="og:title" content="Toybox Tag"><meta property="og:description" content="You're a tiny toy in a giant bedroom. Don't get caught holding the bomb.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap">
 <style>
@@ -27,13 +27,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #nub{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--cream);box-shadow:0 3px 0 #0004}
 #btns button{position:fixed;width:68px;height:68px;border-radius:50%;background:var(--cream);box-shadow:0 4px 0 #0004;font-size:14px;right:calc(var(--r) + var(--sr));bottom:calc(var(--b) + var(--sb))}
 #btns button.on{transform:translateY(3px);box-shadow:none}#btns #bJump{width:98px;height:98px;background:var(--red);color:#fff;font:400 22px 'Lilita One',sans-serif}
-.cd{opacity:.45}
+#btns #bHit{width:76px;height:76px;background:var(--yel);font:400 19px 'Lilita One',sans-serif}.cd{opacity:.45}
 </style>
 <div id="top" hidden><span class="pill" id="stars">0 / 8 stars</span><span class="pill" id="time">0:00</span><span class="gap"></span><span class="pill" id="fps"></span><button class="pill" id="bMode">Be a fly</button><button class="pill" id="bPause">Pause</button></div>
 <div id="say" role="status"></div><div id="keys" class="pill" hidden></div>
 <div id="pad"><div id="nub"></div></div>
 <div id="btns">
 <button id="bJump" class="t" style="--r:22px;--b:30px">Jump</button>
+<button id="bHit" class="t" style="--r:134px;--b:34px">Hit</button>
 <button id="bUp" class="f" style="--r:22px;--b:112px">Up</button><button id="bDown" class="f" style="--r:22px;--b:30px">Down</button>
 <button id="bBuzz" class="f" style="--r:102px;--b:30px">Buzz</button><button id="bSpot" class="f" style="--r:102px;--b:112px">Spot</button></div>
 <div id="fuse" hidden><i></i></div><div id="board" hidden></div><div id="edge"></div><div id="ptr" hidden><b></b><span></span></div>
@@ -67,11 +68,11 @@ details{margin-top:14px}summary{cursor:pointer;min-height:32px;color:var(--yel)}
 <div id="liveP"><label class="f1">Your name<input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
 <div class="row"><button id="make" class="big" disabled>Create room</button></div>
 <form id="joinF" class="row"><label class="f1 code">Room code<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button id="join" class="alt" disabled>Join</button></form></div>
-<div id="soloP" hidden><div class="seg" id="mode"><button data-v="potato">Hot Potato</button><button data-v="tag">Tag</button><button data-v="free">Free play</button></div><p id="lead"></p>
+<div id="soloP" hidden><div class="seg" id="mode"><button data-v="potato">Toy Bomb</button><button data-v="tag">Tag</button><button data-v="free">Free play</button></div><p id="lead"></p>
 <div id="opts"><fieldset class="seg" id="bots"><legend>Bots</legend><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></fieldset><fieldset class="seg" id="skill"><legend>Bot skill</legend><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></fieldset></div>
 <div class="row"><button id="go" class="big" disabled>Loading</button></div></div><p id="note" role="status"></p><details><summary>Controls</summary><dl id="help"></dl></details></section>
 <section id="room" hidden><h2><span id="rcode"></span></h2><div class="row t0"><button id="copy" class="alt">Copy invite link</button><button id="rleave" class="alt">Leave</button></div>
-<ul id="who"></ul><fieldset id="rset"><div class="seg" id="rmode"><button data-v="potato">Hot Potato</button><button data-v="tag">Tag</button></div><div class="seg" id="rbots"><span>Bots</span><button data-v="0">0</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button></div><div class="seg" id="rskill"><span>Bot skill</span><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></fieldset>
+<ul id="who"></ul><fieldset id="rset"><div class="seg" id="rmode"><button data-v="potato">Toy Bomb</button><button data-v="tag">Tag</button></div><div class="seg" id="rbots"><span>Bots</span><button data-v="0">0</button><button data-v="2">2</button><button data-v="4">4</button><button data-v="6">6</button></div><div class="seg" id="rskill"><span>Bot skill</span><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></fieldset>
 <div class="row"><button id="rstart" class="big">Start</button></div><p id="rnote" role="status"></p></section>
 <section id="pausd" hidden><h2 id="paT">Paused</h2><div class="row"><button id="res" class="big">Keep playing</button><button id="quit" class="alt">Quit to menu</button></div></section>
 <section id="over" hidden><h2 id="ovT"></h2><ol id="rank"></ol><div class="row"><button id="again" class="big">Play again</button><button id="quit2" class="alt">Menu</button></div></section>
@@ -85,8 +86,8 @@ const $ = id => document.getElementById(id), T = S.T;
 const isTouch = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('touch');
 let touch = isTouch; const setTouch = v => { touch = v; document.body.classList.toggle('touch', v); help(); };
 function help() {
-  const rows = touch ? [['Left thumb', 'Move'], ['Drag right side', 'Look around'], ['Jump', 'Tap again at a wall to kick off it'], ['As a fly', 'Up and Down, Buzz to nudge, Spot to light up a toy']]
-    : [['WASD', 'Move'], ['Mouse', 'Look around, scroll to zoom'], ['Space', 'Jump, and again at a wall to kick off it'], ['As a fly', 'Space up, C down, click to buzz, E to light up a toy'], ['Free play', 'F switches toy and fly, R goes back to the start']];
+  const rows = touch ? [['Left thumb', 'Move'], ['Drag right side', 'Look around'], ['Jump', 'Tap again at a wall to kick off it'], ['Hit', "Pass the bomb, or tag someone when you're it"], ['As a fly', 'Up and Down, Buzz to nudge, Spot to light up a toy']]
+    : [['WASD', 'Move'], ['Mouse', 'Look around, scroll to zoom'], ['Space', 'Jump, and again at a wall to kick off it'], ['Right click', "Hit: pass the bomb, or tag someone when you're it"], ['As a fly', 'Space up, C down, click to buzz, E to light up a toy'], ['Free play', 'F switches toy and fly, R goes back to the start']];
   $('help').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 setTouch(isTouch);
@@ -205,11 +206,14 @@ function flyView() { const f = makeFly(); f.g.visible = true; const w = f.wings;
 function label(t, c) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const g = cv.getContext('2d'); g.font = '400 42px "Lilita One",sans-serif'; g.textAlign = 'center'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#2b1a10'; g.strokeText(t, 128, 46); g.fillStyle = '#fff'; g.fillText(t, 128, 46); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthWrite: false })); s.material.map.colorSpace = THREE.SRGBColorSpace; s.scale.set(1.9, .475, 1); scene.add(s); return s; }
 function haloView() { const h = new THREE.Group(), hm = new THREE.MeshBasicMaterial({ color: '#ffe14a', transparent: true, opacity: .4, depthTest: false, depthWrite: false, side: 2 });
   const cone = new THREE.Mesh(new THREE.CylinderGeometry(.3, 1, 7, 24, 1, true), hm); cone.position.y = 3.5; const orb = new THREE.Mesh(new THREE.SphereGeometry(.5, 14, 10), hm); orb.position.y = .6; h.add(cone, orb); h.visible = false; scene.add(h); return h; }
-// the potato, and the bouncing arrow used in Tag
-const spud = new THREE.Group(), spudM = new THREE.MeshStandardMaterial({ color: '#b98142', roughness: .8, emissive: '#ff3a00', emissiveIntensity: 0 }), spark = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd94a' }));
-{ const g = new THREE.SphereGeometry(.34, 22, 16), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = 1 + .09 * Math.sin(x * 11 + 1) * Math.cos(z * 9) + .05 * Math.sin(y * 14); a.setXYZ(i, x * k * 1.35, y * k * .95, z * k); } g.computeVertexNormals(); spud.add(mesh(g, spudM));
-  for (const s of [-1, 1]) { spud.add(mesh(new THREE.SphereGeometry(.085, 12, 8), mat('#ffffff'), s * .13, .08, .29), mesh(new THREE.SphereGeometry(.045, 10, 6), ink, s * .12, .08, .36)); const br = mesh(new THREE.BoxGeometry(.15, .03, .03), ink, s * .14, .2, .32); br.rotation.z = s * .45; spud.add(br); }
-  const f = mesh(new THREE.CylinderGeometry(.022, .022, .24, 6), mat('#fff4dc'), .1, .4, 0); f.rotation.z = -.3; spark.position.set(.15, .53, 0); spud.add(f, spark); spud.visible = false; scene.add(spud); }
+// the toy bomb, and the bouncing arrow used in Tag
+const spud = new THREE.Group(), spudM = new THREE.MeshStandardMaterial({ color: '#2b3350', roughness: .28, metalness: .25, emissive: '#ff2a00', emissiveIntensity: 0 }), spark = new THREE.Group();
+{ const brass = new THREE.MeshStandardMaterial({ color: '#f5b82e', roughness: .3, metalness: .5 }), W = mat('#ffffff');
+  spud.add(mesh(new THREE.SphereGeometry(.42, 28, 20), spudM), mesh(new THREE.CylinderGeometry(.15, .19, .15, 18), brass, 0, .43, 0));
+  const seam = mesh(new THREE.TorusGeometry(.424, .026, 8, 36), brass); seam.rotation.x = Math.PI / 2; seam.position.y = -.1; spud.add(seam);
+  for (const s of [-1, 1]) { spud.add(mesh(new THREE.SphereGeometry(.105, 14, 10), W, s * .15, .1, .34), mesh(new THREE.SphereGeometry(.055, 10, 8), ink, s * .135, .09, .43)); const br = mesh(new THREE.BoxGeometry(.2, .04, .05), brass, s * .16, .235, .37); br.rotation.z = s * .42; spud.add(br); }
+  const c = new THREE.CatmullRomCurve3([[0, .48, 0], [.02, .62, 0], [.14, .7, .02], [.25, .66, .05]].map(v => new THREE.Vector3(...v))); spud.add(mesh(new THREE.TubeGeometry(c, 12, .028, 6), mat('#e9d3a2')));
+  spark.position.set(.26, .66, .05); spark.add(new THREE.Mesh(new THREE.SphereGeometry(.075, 8, 6), new THREE.MeshBasicMaterial({ color: '#fff3b0' }))); const sg = new THREE.ConeGeometry(.045, .24, 4), sm = new THREE.MeshBasicMaterial({ color: '#ffb02e' }); for (let i = 0; i < 6; i++) { const e = new THREE.Mesh(sg, sm), a = i * Math.PI / 3; e.position.set(Math.cos(a) * .12, Math.sin(a) * .12, 0); e.rotation.z = a - Math.PI / 2; spark.add(e); } spud.add(spark); spud.visible = false; scene.add(spud); }
 const arrow = mesh(new THREE.ConeGeometry(.3, .55, 4), new THREE.MeshStandardMaterial({ color: '#ff3a22', emissive: '#d01800', emissiveIntensity: .7 })); arrow.visible = false; scene.add(arrow);
 
 /* ---------- who is in the room ---------- */
@@ -234,13 +238,13 @@ function puff(n, x, y, z, c = '#fff4dc', s = 2.5) { while (n--) { const p = puff
 let ac; function snd(f0, f1, len, type = 'sine', vol = .12) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(); o.stop(t + len); }
 
 /* ---------- input ---------- */
-const keys = {}, stick = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, held = {}; let yaw = 0, pitch = .28, dist = 5.2, playing = false, started = false, won = false, time = 0, lookId = null, lx = 0, ly = 0, sayT = 0, overT = 0, shake = 0, tickT = 0, count = 0;
+const keys = {}, stick = { x: 0, y: 0, id: null, cx: 0, cy: 0 }, held = {}; let yaw = 0, pitch = .28, dist = 5.2, playing = false, started = false, won = false, time = 0, lookId = null, lx = 0, ly = 0, sayT = 0, overT = 0, shake = 0, tickT = 0, count = 0, hitQ = 0; // hitQ: a click stays live for a few ticks
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const look = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.15, Math.min(1.35, pitch + dy * k)); };
 const say = (t, s = 2) => { $('say').textContent = t; $('say').style.opacity = 1; sayT = s; };
 const lock = () => { try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch {} };
 const show = id => { $('menu').hidden = !id; for (const k of ['home', 'pausd', 'over', 'room']) $(k).hidden = k !== id; };
-const LEAD = { potato: 'Touch another toy to pass the potato before it blows. The hotter it gets, the faster and wilder its holder moves. Last toy standing wins.', tag: 'One toy is it for as long as it takes to tag another. After two minutes, whoever was it for the least time wins.', free: 'No rush. Kick off walls, climb the furniture and find all 8 stars.' };
+const LEAD = { potato: 'Hit another toy to pass the bomb before it blows. The hotter it gets, the faster and wilder its holder moves. Last toy standing wins.', tag: 'One toy is it until they hit another. After two minutes, whoever was it for the least time wins.', free: 'No rush. Kick off walls, climb the furniture and find all 8 stars.' };
 function menu() { for (const k of ['mode', 'bots', 'skill']) for (const b of $(k).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === cfg[k]); $('lead').textContent = LEAD[cfg.mode]; $('opts').style.visibility = cfg.mode === 'free' ? 'hidden' : ''; }
 for (const k of ['mode', 'bots', 'skill']) $(k).onclick = e => { const v = e.target.dataset.v; if (v) { cfg[k] = v; menu(); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} } };
 function resume() { ac ??= window.AudioContext ? new AudioContext() : null; ac?.resume?.(); playing = true; document.body.classList.add('play'); show(''); $('top').hidden = false; $('keys').hidden = false; document.activeElement?.blur?.(); ui(); if (!touch) lock(); }
@@ -265,14 +269,14 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 function stickMove(e) { let x = e.clientX - stick.cx, y = e.clientY - stick.cy; const l = Math.hypot(x, y), m = 46; if (l > m) { x *= m / l; y *= m / l; } stick.x = x / m; stick.y = y / m; $('nub').style.transform = `translate(${x}px,${y}px)`; }
 function stickEnd() { stick.id = null; stick.x = stick.y = 0; $('nub').style.transform = ''; const s = $('pad').style; s.left = s.top = s.bottom = ''; }
 canvas.addEventListener('pointerdown', e => { if (!playing) return;
-  if (e.pointerType === 'mouse') { if (touch && !isTouch) setTouch(false); if (document.pointerLockElement) { if (e.button === 2) spot(); else if (me.mode === 'fly') bz(); } else { lock(); lookId = e.pointerId; lx = e.clientX; ly = e.clientY; } return; }
+  if (e.pointerType === 'mouse') { if (touch && !isTouch) setTouch(false); if (e.button === 2 && me.mode === 'toy') { hit(); if (!document.pointerLockElement) lock(); return; } if (document.pointerLockElement) { if (e.button === 2) spot(); else if (me.mode === 'fly') bz(); } else { lock(); lookId = e.pointerId; lx = e.clientX; ly = e.clientY; } return; }
   if (!touch) setTouch(true); canvas.setPointerCapture(e.pointerId);
   if (e.clientX < innerWidth * .45 && stick.id === null) { stick.id = e.pointerId; stick.cx = Math.max(76, e.clientX); stick.cy = Math.min(innerHeight - 76, e.clientY); Object.assign($('pad').style, { left: stick.cx - 64 + 'px', top: stick.cy - 64 + 'px', bottom: 'auto' }); stickMove(e); }
   else if (lookId === null) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; } });
 addEventListener('pointermove', e => { if (e.pointerId === stick.id) stickMove(e); else if (e.pointerId === lookId && !document.pointerLockElement) { look(e.clientX - lx, e.clientY - ly, .0062); lx = e.clientX; ly = e.clientY; } });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerId === stick.id) stickEnd(); if (e.pointerId === lookId) lookId = null; });
 // dragging from a button also turns the camera, so one thumb can jump and aim
-for (const [id, fn] of [['bJump'], ['bUp'], ['bDown'], ['bBuzz', bz], ['bSpot', spot]]) { const b = $(id); let x, y;
+for (const [id, fn] of [['bJump'], ['bHit', () => hit()], ['bUp'], ['bDown'], ['bBuzz', bz], ['bSpot', spot]]) { const b = $(id); let x, y;
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); held[id] = 1; b.classList.add('on'); x = e.clientX; y = e.clientY; fn?.(); });
   b.addEventListener('pointermove', e => { if (held[id]) { look(e.clientX - x, e.clientY - y, .0062); x = e.clientX; y = e.clientY; } });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { held[id] = 0; b.classList.remove('on'); }); }
@@ -282,6 +286,7 @@ $('bMode').onclick = e => { swap(); e.currentTarget.blur(); };
 const note = t => { $('note').textContent = $('rnote').textContent = t || ''; }, busy = b => { for (const k of ['make', 'join']) $(k).disabled = b; };
 const WHY = { none: "There's no room with that code. Check it and try again.", full: 'That room is full.', net: "Couldn't reach the game server. Check your internet and try again.", lost: 'The connection was lost.' };
 let goAt = -1e4, making = false, tab = 'live';
+const hit = () => { if (playing && me.mode === 'toy') hitQ = 8; };
 const press = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === String(v)); };
 const setTab = t => { tab = t; press('tab', t); $('liveP').hidden = t !== 'live'; $('soloP').hidden = t === 'live'; note(''); };
 $('tab').onclick = e => e.target.dataset.v && setTab(e.target.dataset.v);
@@ -314,7 +319,7 @@ addEventListener('pagehide', () => net.shut());
 /* ---------- game ---------- */
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function ui() { const f = me.mode === 'fly'; $('bMode').hidden = !!match; $('bMode').textContent = f ? 'Be a toy' : 'Be a fly'; document.querySelectorAll('.f').forEach(b => b.hidden = !f); document.querySelectorAll('.t').forEach(b => b.hidden = f);
-  $('keys').textContent = f ? 'WASD fly where you look   Space up   C down   Click buzz   E light up a toy' + (match ? '' : '   F toy') : 'WASD move   Space jump and wall jump' + (match ? '' : '   F fly   R back to start');
+  $('keys').textContent = f ? 'WASD fly where you look   Space up   C down   Click buzz   E light up a toy' + (match ? '' : '   F toy') : 'WASD move   Space jump and wall jump   Right click hit' + (match ? '' : '   F fly   R back to start');
   $('stars').textContent = match ? `${match.players.filter(o => o.alive).length} left` : `${stars.filter(s => s.got).length} / 8 stars`; $('stars').hidden = match?.mode === 'tag'; $('time').hidden = match?.mode === 'potato'; $('fuse').hidden = match?.mode !== 'potato'; }
 function board() { const b = $('board'); b.hidden = !match || !started; if (b.hidden) { $('fuse').hidden = true; return; }
   if (b.children.length !== actors.length || b.dataset.n !== actors.map(a => a.name).join()) { b.dataset.n = actors.map(a => a.name).join(); b.replaceChildren(...actors.map(a => { const d = document.createElement('div'), i = document.createElement('i'), n = document.createElement('span'); i.style.background = a.color; n.textContent = a.name; d.append(i, n, document.createElement('b')); return d; })); }
@@ -327,14 +332,14 @@ function input() {
   let l = Math.hypot(x, f); if (l < .14) x = f = l = 0; if (l > 1) { x /= l; f /= l; }
   const s = Math.sin(yaw), c = Math.cos(yaw), flying = me.mode === 'fly', cp = flying ? Math.cos(pitch) : 1;
   return { x: -s * f * cp + c * x, z: -c * f * cp - s * x, y: flying ? Math.max(-1, Math.min(1, (keys.Space || held.bUp ? 1 : 0) - (keys.KeyC || keys.KeyQ || held.bDown ? 1 : 0) - f * Math.sin(pitch))) : 0,
-    jump: !!(keys.Space || held.bJump) };
+    jump: !!(keys.Space || held.bJump), hit: hitQ > 0, aim: Math.atan2(-s, -c) };
 }
 const idle = { x: 0, z: 0, y: 0, jump: false };
 function noise(len, vol) { if (!ac) return; const n = ac.sampleRate * len | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start(); }
 function heard(e) {
   const nm = i => actors[i].name, potato = match.mode === 'potato';
-  if (e.k === 'pass' || e.k === 'start') { const q = actors[e.to].p; puff(10, q.x, q.y + .8, q.z, potato ? '#ffb04a' : '#ff6a55', 3); tickT = 0;
-    if (e.to === myId) { say(potato ? "You've got the potato!" : "You're it!", 1.5); snd(520, 200, .3, 'square', .08); navigator.vibrate?.(80); } else if (e.from === myId) { say(potato ? `Passed to ${nm(e.to)}. Run!` : `Tagged ${nm(e.to)}. Run!`, 1.4); snd(400, 900, .2, 'triangle', .15); } else if (e.k === 'start') say(potato ? `${nm(e.to)} has the potato` : `${nm(e.to)} is it`, 1.6); else snd(300, 420, .1, 'triangle', .05); }
+  if (e.k === 'pass' || e.k === 'start') { const q = actors[e.to].p; puff(10, q.x, q.y + .8, q.z, potato ? '#ffb04a' : '#ff6a55', 3); tickT = 0; if (e.k === 'pass') { const d = Math.hypot(q.x - me.x, q.z - me.z); noise(.18, Math.max(.05, .5 - d * .03)); snd(190, 80, .12, 'square', Math.max(.02, .12 - d * .006)); actors[e.to].v.sq = -.35; if (!calm && (e.to === myId || e.from === myId)) shake = .1; }
+    if (e.to === myId) { say(potato ? "You've got the bomb! Hit someone!" : "You're it! Hit someone!", 1.5); snd(520, 200, .3, 'square', .08); navigator.vibrate?.(80); } else if (e.from === myId) { say(potato ? `${nm(e.to)} has the bomb. Run!` : `Tagged ${nm(e.to)}. Run!`, 1.4); snd(400, 900, .2, 'triangle', .15); } else if (e.k === 'start') say(potato ? `${nm(e.to)} has the bomb` : `${nm(e.to)} is it`, 1.6); else snd(300, 420, .1, 'triangle', .05); }
   if (e.k === 'boom') { const d = Math.hypot(e.x - me.x, e.y - me.y, e.z - me.z); noise(.8, Math.max(.12, .7 - d * .02)); snd(120, 35, .5, 'sine', .3); shake = calm ? 0 : Math.max(.12, .5 - d * .02); for (const c of ['#ffd94a', '#ff6a1f', '#fff4dc']) puff(9, e.x, e.y + .7, e.z, c, 7);
     say(e.who === myId ? "Boom! You're a fly now. Go annoy them" : `${nm(e.who)} blew up!`, 2.4); sync(actors[e.who]); if (e.who === myId) navigator.vibrate?.(200); ui(); }
   if (e.k === 'buzz' && e.who === myId && live) say(e.hit.length ? 'Nudged!' : 'Get closer to a toy to nudge it', 1);
@@ -357,7 +362,9 @@ function tick() {
     if (match.phase === 'over' && (overT -= S.TICK) <= 0 && $('over').hidden) return results();
   } else { S.step(me, input()); for (const a of actors.slice(1)) S.step(a.p, idle); if (!won) time += S.TICK;
     if (me.mode === 'toy') for (const s of stars) if (!s.got && Math.hypot(me.x - s.m.position.x, me.y + .6 - s.y, me.z - s.m.position.z) < 1.1) { s.got = true; s.m.visible = false; snd(660, 1320, .25, 'triangle', .16); puff(12, s.m.position.x, s.y, s.m.position.z, '#ffc928', 4); const n = stars.filter(s => s.got).length; ui(); won = n === 8; say(won ? `All 8 stars in ${mmss(time)}!` : `Star ${n} of 8`, won ? 6 : 1.4); } }
+  if (hitQ > 0) hitQ--;
   for (const a of actors) { const p = a.p, v = a.v, my = a === mine; if (p.mode !== 'toy') continue;
+    if (p.swing > 0 && !(v.hit > 0)) { v.hit = .32; const d = Math.hypot(p.x - me.x, p.z - me.z); if (d < 14) noise(.13, my ? .22 : .1); puff(3, p.x + Math.sin(p.face) * .9, p.y + .7, p.z + Math.cos(p.face) * .9, '#ffffff', 1.6); }
     if (p.ev === 'jump') { v.sq = .25; if (my) { snd(260, 520, .13); puff(4, p.x, p.y + .1, p.z); } }
     if (p.ev === 'kick') { v.sq = .3; puff(my ? 7 : 3, p.x - p.wx * .3, p.y + .4, p.z - p.wz * .3); if (my) snd(340, 800, .15, 'triangle', .15); }
     if (p.ev === 'land') { v.sq = -.3; if (my) { snd(150, 70, .1, 'sine', .16); puff(6, p.x, p.y + .1, p.z); } }
@@ -372,6 +379,7 @@ function pose(a, x, y, z, dt) {
   if (p.ground) { la = s * n; ra = -la; ll = -s * n * 1.05; rl = -ll; } else if (p.sliding) { la = ra = -2.4; ll = .5; rl = -.5; tilt = 0; } else { la = ra = p.vy > 0 ? -2.5 : -1.7; ll = .6; rl = -.7; tilt = .1; }
   if (p.it) la = ra = match?.mode === 'tag' ? -1.5 : -2.95; if (match?.phase === 'over' && match.players[actors.indexOf(a)].rank === 1) { la = ra = -2.8 + Math.sin(now * 14) * .3; }
   for (const [e, r] of [['la', la], ['ra', ra], ['ll', ll], ['rl', rl]]) q[e].rotation.x += (r - q[e].rotation.x) * k;
+  q.b.rotation.y = 0; if (v.hit > 0) { v.hit -= dt; const h = Math.min(1, 1 - v.hit / .32), w = Math.sin(h * Math.PI); if (p.it && match?.mode === 'potato') { q.la.rotation.x = q.ra.rotation.x = -2.95 + 1.7 * w; tilt = .45 * w; } else { q.ra.rotation.x = -2.7 + h * 2.9; q.b.rotation.y = .7 * Math.cos(h * Math.PI); tilt = .25 * w; } }
   v.tilt += (tilt - v.tilt) * k; q.b.rotation.x = v.tilt; q.b.position.y = p.ground ? Math.abs(s) * n * .06 : 0; q.head.rotation.z = s * n * .06 + (p.it ? Math.sin(now * 30) * p.heat * .12 : 0);
   v.m.emissiveIntensity = p.it ? p.heat * (.35 + .25 * Math.sin(now * (6 + p.heat * 22))) : 0;
 }
@@ -383,7 +391,7 @@ function draw(dt) {
     a.v.g.visible = !f; a.f.g.visible = f;
     if (f) { a.f.g.position.set(X, Y + Math.sin(now * 9 + X) * .03, Zz); a.f.g.rotation.set(Math.hypot(p.vx, p.vz) * .03, p.face, 0); a.f.wings.forEach((w, i) => { w.rotation.z = Math.sin(now * 75) * .75 * (i ? 1 : -1); }); } else pose(a, X, Y, Zz, dt);
     if (a.tag) a.tag.position.set(X, Y + (f ? .95 : a === itA ? 2.35 : 1.6), Zz); a.halo.visible = p.marked > 0; a.halo.position.set(X, Y, Zz);
-    if (a === itA) { const h = p.heat, o = match.mode === 'potato' ? spud : arrow; o.visible = true; o.position.set(X, Y + (o === spud ? 1.5 : 1.75 + Math.abs(Math.sin(now * 5)) * .25), Zz); if (o === spud) { const j = h * .05; o.position.x += Math.sin(now * 47) * j; o.position.z += Math.cos(now * 53) * j; o.rotation.y = p.face; o.scale.setScalar(1 + h * .3 + Math.sin(now * (5 + h * 25)) * .06 * (h + .2)); spudM.emissiveIntensity = h * .9; spark.scale.setScalar(.8 + Math.random() * .7); } else { o.rotation.set(Math.PI, now * 3, 0); } } }
+    if (a === itA) { const h = p.heat, o = match.mode === 'potato' ? spud : arrow; o.visible = true; o.position.set(X, Y + (o === spud ? 1.5 : 1.75 + Math.abs(Math.sin(now * 5)) * .25), Zz); if (o === spud) { const j = h * .05; o.position.x += Math.sin(now * 47) * j; o.position.z += Math.cos(now * 53) * j; o.rotation.y = p.face; o.scale.setScalar(1 + h * .3 + Math.sin(now * (5 + h * 25)) * .06 * (h + .2)); spudM.emissiveIntensity = h * .9; spark.scale.setScalar(.7 + Math.random() * .8); spark.rotation.z = Math.random() * 6; if (a.v.hit > 0) { const w = Math.sin((1 - a.v.hit / .32) * Math.PI); o.position.x += Math.sin(p.face) * w; o.position.z += Math.cos(p.face) * w; o.position.y -= w * .55; } } else { o.rotation.set(Math.PI, now * 3, 0); } } }
   stars.forEach((s, i) => { s.m.rotation.y = now * 2 + i; s.m.position.y = s.y + Math.sin(now * 2.5 + i) * .12; });
   for (const p of puffs) if (p.t > 0) { p.t -= dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = Math.max(0, p.t * 2); p.m.scale.setScalar(.6 + (.45 - p.t) * 3); if (p.t <= 0) p.m.visible = false; }
   const g = S.rayDist({ x, y: y + .3, z }, down, 30, 0); blob.position.set(x, y + .3 - g + .035, z); blob.scale.setScalar(Math.max(.45, 1 - (g - .3) * .05)); blob.visible = !flying && g < 30;
@@ -399,6 +407,7 @@ function draw(dt) {
   // light follows the player in whole steps so shadows don't shimmer
   const sx = Math.round(x), sz = Math.round(z), sy = Math.round(y / 2) * 2; sun.target.position.set(sx, sy, sz); sun.position.set(sx - 13, sy + 24, sz + 9);
   if ((sayT -= dt) < 0) $('say').style.opacity = 0;
+  $('bHit').classList.toggle('cd', me.hitCd > 0);
   if (flying) { $('bBuzz').classList.toggle('cd', me.buzzCd > 0); $('bSpot').classList.toggle('cd', me.markCd > 0); }
   $('edge').style.opacity = me.it ? .35 + me.heat * .5 : 0;
   if (match?.mode === 'potato') { const h = itA ? itA.p.heat : 0, i = $('fuse').firstChild; i.style.transform = `scaleX(${itA ? 1 - h : 0})`; i.style.background = h > .7 ? '#ff4a2a' : h > .4 ? '#ff9a2e' : '#f5b82e'; }

@@ -27,7 +27,7 @@ export class RoomCore {
   lobby() { for (const u of this.mem.values()) u.conn?.send(JSON.stringify({ k: 'room', code: this.code, cfg: this.cfg, you: u.uid, host: this.mem.get(this.host)?.uid, live: !!this.m, who: [...this.mem.values()].map(q => ({ id: q.uid, name: q.name, color: q.color, on: !!q.conn })) })); }
   msg(u, text) {
     if (text.length > 1500) return; let d; try { d = JSON.parse(text); } catch { return; } if (!d || typeof d !== 'object') return; u.seen = this.clock();
-    if (d.k === 'i' && Array.isArray(d.a) && Number.isInteger(d.s)) { if (d.g !== u.g) return; u.quiet = 0; d.a.slice(0, 12).forEach((v, i) => { const s = d.s + i; if (!Array.isArray(v) || s <= (u.q.at(-1)?.s ?? u.ack)) return; let x = num(v[0]), y = num(v[1]), z = num(v[2]); const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; } u.q.push({ s, x, y, z, jump: !!v[3] }); }); return; }
+    if (d.k === 'i' && Array.isArray(d.a) && Number.isInteger(d.s)) { if (d.g !== u.g) return; u.quiet = 0; d.a.slice(0, 12).forEach((v, i) => { const s = d.s + i; if (!Array.isArray(v) || s <= (u.q.at(-1)?.s ?? u.ack)) return; let x = num(v[0]), y = num(v[1]), z = num(v[2]); const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; } u.q.push({ s, x, y, z, jump: !!v[3], hit: !!v[4], aim: Number.isFinite(v[5]) ? v[5] : 0 }); }); return; }
     if (d.k === 'p') { u.conn?.send(JSON.stringify({ k: 'p', t: d.t })); if (d.r > 0) u.rtt = Math.min(400, d.r); if (d.d > 0) u.view = Math.min(200, d.d); return; }
     if (d.k === 'trick' && this.m && this.m.players[u.pid]) { if (d.w === 'buzz' || d.w === 'mark') this.m.players[u.pid].want = d.w; return; }
     if (d.k === 'name') { u.name = cleanName(d.name); return this.lobby(); }
@@ -50,7 +50,7 @@ export class RoomCore {
     for (const u of this.mem.values()) { if (u.pid < 0 || !u.conn) continue; m.lag[u.pid] = Math.min(19, Math.round((u.rtt + u.view) / 1000 * 60));
       // Each input moves its player exactly once, so an uneven connection never pulls them back. When inputs arrive late in a
       // bunch, the player catches up two at a time, but only on ticks they missed: nobody can move faster than real time.
-      u.bank = Math.min(24, u.bank + 1); while (u.q.length > 24) { const d = u.q.shift(); u.ack = d.s; if (d.jump) u.q[0].jump = true; }
+      u.bank = Math.min(24, u.bank + 1); while (u.q.length > 24) { const d = u.q.shift(); u.ack = d.s; if (d.jump) u.q[0].jump = true; if (d.hit) { u.q[0].hit = true; u.q[0].aim = d.aim; } }
       const l = []; while (u.q.length && u.bank > 0 && l.length < (u.q.length > 1 || l.length ? 2 : 1)) { const d = u.q.shift(); u.ack = d.s; u.bank--; l.push(d); }
       if (!l.length && ++u.quiet > 24) { u.bank = 0; l.push(IDLE); } inp[u.pid] = l; }
     this.pend.push(...m.step(inp)); for (const o of m.players) if (o.p.ev) this.evs[o.id] = o.p.ev;
@@ -59,5 +59,5 @@ export class RoomCore {
   }
   snap(u) { const m = this.m, o = m.players[u.pid];
     return { n: this.n, ph: m.phase, t: r2(m.t), it: m.it, st: m.stun, l: r2(m.left), a: u.ack, me: o && !o.bot ? o.p : null, E: this.pend, R: m.phase === 'over' ? m.players.map(q => q.rank) : undefined,
-      P: m.players.map(q => { const p = q.p; return [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), r2(p.face), (p.mode === 'fly' ? 1 : 0) | (p.ground ? 2 : 0) | (p.sliding ? 4 : 0) | (q.alive ? 8 : 0) | (p.marked > 0 ? 16 : 0), r2(p.heat), Math.round(q.itTime * 10) / 10, this.evs[q.id] || 0]; }) }; }
+      P: m.players.map(q => { const p = q.p; return [r2(p.x), r2(p.y), r2(p.z), r2(p.vx), r2(p.vy), r2(p.vz), r2(p.face), (p.mode === 'fly' ? 1 : 0) | (p.ground ? 2 : 0) | (p.sliding ? 4 : 0) | (q.alive ? 8 : 0) | (p.marked > 0 ? 16 : 0) | (p.swing > 0 ? 32 : 0), r2(p.heat), Math.round(q.itTime * 10) / 10, this.evs[q.id] || 0]; }) }; }
 }

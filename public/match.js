@@ -1,7 +1,7 @@
 // Round rules for Tag and Hot Potato. Runs in the browser now and on the multiplayer server later.
-import { step, makePlayer, buzz, mark, hitBox, TICK } from './sim.js';
+import { step, makePlayer, buzz, mark, rayDist, TICK } from './sim.js';
 import { botInput, brain, flood, nearest, nav, SKILL } from './bots.js';
-export const RULES = { reach: 1.3, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3 };
+export const RULES = { reach: 2.1, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3 };
 export class Match {
   constructor({ mode, players, skill = 'normal' }) {
     Object.assign(this, { mode, skill: SKILL[skill], time: 0, phase: 'count', t: RULES.count, it: -1, last: -1, lastT: 0, stun: 0, fuse: 0, fuseMax: 1, left: RULES.tagTime, ev: [], fl: null, flT: 0, hist: [], lag: {} });
@@ -38,6 +38,14 @@ export class Match {
     if (o.p.markCd) return null; const h = mark(o.p, rest); this.ev.push({ k: 'mark', who: o.id, hit: this.players.find(q => q.p === h)?.id }); return h; }
   // where a player was a few ticks ago: a real person tags what they saw on their own screen
   seen(o, by) { const n = Math.min(this.lag[by.id] | 0, this.hist.length - 1); return n > 0 && !by.bot ? this.hist[this.hist.length - 1 - n][o.id] : o.p; }
+  // whoever holds the bomb (or is it) lands a hit on the nearest toy in front of them; anyone else's hits do nothing
+  strike(i) {
+    const p = i.p; let best = null, bd = RULES.reach, bx = 0, bz = 0;
+    for (const o of this.players) { if (o === i || !this.canTag(o)) continue; const q = this.seen(o, i), x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, d = Math.hypot(x, z); if (d >= bd || Math.abs(y) > 1.5) continue;
+      const front = (x * Math.sin(p.face) + z * Math.cos(p.face)) / (d || 1), aim = (x * Math.sin(p.aim) + z * Math.cos(p.aim)) / (d || 1); if (d > .8 && Math.max(front, aim) < .3) continue;
+      const l = Math.hypot(x, y, z) || 1; if (rayDist({ x: p.x, y: p.y + .6, z: p.z }, { x: x / l, y: y / l, z: z / l }, l, 0) < l - .01) continue; best = o; bd = d; bx = x / (d || 1); bz = z / (d || 1); }
+    if (!best) return; const h = p.heat; p.swing = 0; this.give(best, i); if (this.mode === 'potato') best.p.heat = h; best.p.vx += bx * 7; best.p.vz += bz * 7; best.p.vy = Math.max(best.p.vy, 5); best.p.ground = false;
+  }
   // inputs: { playerId: input, or a list of 0 to 2 inputs when a connection is uneven } for real people; bots fill in their own
   step(inputs) {
     this.ev = []; this.time += TICK; this.lastT = Math.max(0, this.lastT - TICK); this.stun = Math.max(0, this.stun - TICK);
@@ -50,8 +58,7 @@ export class Match {
     const i = this.itPlayer(); i.itTime += TICK; this.since += TICK;
     if (this.mode === 'potato') { this.fuse -= TICK; i.p.heat = Math.min(1, 1 - this.fuse / this.fuseMax); if (this.fuse <= 0) { this.boom(); return this.ev; } }
     else { i.p.heat = Math.min(.8, this.since / RULES.tagHeat); this.left -= TICK; if (this.left <= 0) { this.end(); return this.ev; } }
-    if (!this.stun) for (const o of this.players) { if (o === i || !this.canTag(o)) continue; const q = this.seen(o, i); if (Math.hypot(q.x - i.p.x, q.z - i.p.z) >= RULES.reach || Math.abs(q.y - i.p.y) >= 1.2) continue;
-      const h = i.p.heat; this.give(o, i); if (this.mode === 'potato') o.p.heat = h; break; }
+    if (!this.stun && i.p.swing > 0) this.strike(i);
     return this.ev;
   }
 }

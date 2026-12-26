@@ -8,6 +8,7 @@ export const T = { // tune the feel here
   kickOut: 8.5, kickUp: 12.2, kickFade: 0.25, kickLock: 0.16, slideFall: 3,
   coyote: 0.1, buffer: 0.13, step: 0.45,
   itSpeed: 1.27, heatSpeed: .3, heatJump: .14, heatSlip: .8,
+  swing: .22, hitCd: .6, // how long a hit stays live, and the wait before the next one
   fly: 11, flyAccel: 5,
   buzzRange: 3.2, buzzPush: 11, buzzCd: 1.5, markRange: 14, markTime: 3, markCd: 6
 };
@@ -99,7 +100,7 @@ export const dummies = [[7, 0, 14.6, '#8e5bd0'], [-18, 0, -6, '#35a55b'], [22.6,
 const SIZE = { toy: [.36, 1.15], fly: [.22, .4] };
 export function makePlayer(x, y, z) {
   return { x, y, z, vx: 0, vy: 0, vz: 0, face: Math.PI, mode: 'toy', ground: false, coyote: 0, buf: 0, held: false,
-    wx: 0, wz: 0, wallT: 0, sliding: false, lx: 0, lz: 0, kicks: 0, lock: 0, buzzCd: 0, markCd: 0, marked: 0, it: false, heat: 0, ev: '' };
+    wx: 0, wz: 0, wallT: 0, sliding: false, lx: 0, lz: 0, kicks: 0, lock: 0, buzzCd: 0, markCd: 0, marked: 0, it: false, heat: 0, swing: 0, hitCd: 0, aim: 0, ev: '' };
 }
 export function hitBox(p, x, y, z, skip = 0) {
   const [r, h] = SIZE[p.mode], e = 1e-4;
@@ -122,10 +123,10 @@ function moveY(p, d) {
   return hit;
 }
 const toward = (v, t, m) => v < t ? Math.min(t, v + m) : Math.max(t, v - m);
-// input: { x, z: wanted direction in the world (length 0..1), y: fly up/down, jump }
+// input: { x, z: wanted direction in the world (length 0..1), y: fly up/down, jump, hit, aim: camera direction }
 export function step(p, inp, dt = TICK) {
   p.ev = '';
-  for (const k of ['buzzCd', 'markCd', 'marked', 'lock', 'wallT', 'coyote', 'buf']) p[k] = Math.max(0, p[k] - dt);
+  for (const k of ['buzzCd', 'markCd', 'marked', 'lock', 'swing', 'hitCd', 'wallT', 'coyote', 'buf']) p[k] = Math.max(0, p[k] - dt);
   if (p.mode === 'fly') {
     const s = T.fly, k = 1 - Math.exp(-T.flyAccel * dt);
     p.vx += (inp.x * s - p.vx) * k; p.vz += (inp.z * s - p.vz) * k; p.vy += (inp.y * s - p.vy) * k;
@@ -136,6 +137,7 @@ export function step(p, inp, dt = TICK) {
   // heat (0..1) is the potato getting hotter: faster and springier, but slidey
   const H = p.heat, boost = p.it ? T.itSpeed + T.heatSpeed * H : 1, grip = 1 - T.heatSlip * H;
   const mv = Math.hypot(inp.x, inp.z), sp = T.run * boost;
+  if (inp.hit && !p.hitCd) { p.hitCd = T.hitCd; p.swing = T.swing; p.aim = Number.isFinite(inp.aim) ? inp.aim : p.face; if (mv <= .1) p.face = p.aim; }
   let a = p.ground ? (mv > .1 ? T.groundAccel : T.friction) * grip : (mv > .1 ? T.airAccel : 6);
   if (p.lock) a = 0;
   const tx = inp.x * sp, tz = inp.z * sp, dx = tx - p.vx, dz = tz - p.vz, dl = Math.hypot(dx, dz), m = Math.min(1, a * dt / (dl || 1));

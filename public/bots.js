@@ -1,6 +1,6 @@
 // Computer players. They walk a map of spots (nav.json) whose links were each tested in the real movement code.
 import { hitBox, rayDist, T } from './sim.js';
-export const SKILL = { easy: { speed: .74, think: 34, slip: 60 }, normal: { speed: .88, think: 20, slip: 25 }, hard: { speed: 1, think: 12, slip: 5 } };
+export const SKILL = { easy: { speed: .74, think: 34, slip: 60, hit: .05 }, normal: { speed: .88, think: 20, slip: 25, hit: .1 }, hard: { speed: 1, think: 12, slip: 5, hit: .22 } };
 let N = null; export const nav = () => N;
 export function setNav(j) { N = { n: j.n, e: j.e.map(l => { const o = []; for (let i = 0; i < l.length; i += 3) o.push([l[i], l[i + 1], l[i + 2]]); return o; }) }; }
 const NO = { x: 0, z: 0, y: 0, jump: false };
@@ -46,6 +46,7 @@ export function botInput(m, me) {
     if (d < 7 && Math.abs(dy) < 2.2 && (p.ground || !b.path[0]?.[1]) && rayDist({ x: p.x, y: p.y + .6, z: p.z }, { x: dx / (d || 1), y: 0, z: dz / (d || 1) }, d, .1) >= d - .01) {
       const lead = Math.min(.35, d / 14), x = dx + o.p.vx * lead, z = dz + o.p.vz * lead, l = Math.hypot(x, z) || 1; b.path = []; out = { x: x / l, z: z / l, y: 0, jump: p.ground ? dy > .7 && d < 3 : p.vy > 0 && p.held };
     } else out = follow(b, p);
+    if (d < 1.8 && Math.abs(dy) < 1.3 && !p.hitCd && Math.random() < sk.hit) out = { ...out, hit: true, aim: Math.atan2(dx, dz) };
   } else {
     const f = m.itFlood(), here = nearest(p), danger = it && !m.waiting ? f.D[here] : 1e6;
     if (danger < 85) {
