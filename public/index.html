@@ -109,7 +109,8 @@ R.shadowMap.enabled = true; R.shadowMap.type = isTouch ? THREE.PCFShadowMap : TH
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
 scene.background = new THREE.Color('#2f7f88');
 const cam = new THREE.PerspectiveCamera(65, 1, .08, 90);
-function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(ratio); R.setSize(w, h, false); cam.aspect = w / h; if (cam.view) { cam.view.enabled = false; } cam.fov = w < h ? 78 : 65; cam.updateProjectionMatrix(); }
+function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(ratio, Math.sqrt((isTouch ? 1.3e6 : 2.1e6) / (w * h)))); // very large screens get a sharpness limit
+  R.setSize(w, h, false); R.setSize(w, h, false); cam.aspect = w / h; if (cam.view) { cam.view.enabled = false; } cam.fov = w < h ? 78 : 65; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 await Promise.race([document.fonts?.load('40px "Lilita One"').catch(() => {}), new Promise(r => setTimeout(r, 1500))]); // block letters need the font
@@ -367,7 +368,7 @@ function frame(t) {
   if (playing || live) { acc += dt; while (acc >= S.TICK && (playing || live)) { tick(); acc -= S.TICK; } acc = Math.min(acc, S.TICK); } draw(dt);
   frames++; ft += raw; if (match ? now * 4 % 1 < dt * 4 : ft >= 1) { board(); $('time').textContent = mmss(match ? Math.ceil(match.left) : time); }
   if (ft >= 1) { const f = Math.round(frames / ft); $('fps').textContent = f + ' fps' + (live ? `, ${Math.round(net.ping)} ms` : '');
-    if (playing && f < 48 && ++slow >= 2 && ratio > .7) { ratio = Math.max(.7, ratio * .82); size(); slow = 0; } else if (f >= 48) slow = 0; // drop sharpness before smoothness
+    if (playing && !document.hidden && f > 6 && f < 48 && ++slow >= 2 && ratio > .7) { ratio = Math.max(.7, Math.min(ratio, R.getPixelRatio()) * .85); size(); slow = 0; } else if (f >= 48) slow = 0; // drop sharpness before smoothness
     frames = ft = 0; }
 }
 lobby(); menu(); ui(); board(); setTab('live'); try { $('name').value = localStorage.getItem('toytag-name') || ''; } catch {}

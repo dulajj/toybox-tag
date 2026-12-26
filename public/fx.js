@@ -29,11 +29,11 @@ export function makeFx(THREE, { mat, mesh, tex }, scene, low, calm) {
   const dizzy = [0, 1, 2, 3].map(() => { const g = new THREE.Group(); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(starG, starM), a = i * Math.PI / 2; m.position.set(Math.cos(a) * .42, 0, Math.sin(a) * .42); g.add(m); } g.visible = false; scene.add(g); return { g, t: 0, a: null }; }); let di = 0;
   // glowing ribbon behind a hot bomb holder
   const TN = 26, trail = { p: [], g: new THREE.BufferGeometry(), a: new Float32Array(TN * 6), c: new Float32Array(TN * 6), who: null }; { trail.g.setAttribute('position', new THREE.BufferAttribute(trail.a, 3)); trail.g.setAttribute('color', new THREE.BufferAttribute(trail.c, 3)); const ix = []; for (let i = 0; i < TN - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); trail.g.setIndex(ix); trail.m = new THREE.Mesh(trail.g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: 2 })); trail.m.frustumCulled = false; trail.m.renderOrder = 5; scene.add(trail.m); }
-  const boomL = new THREE.PointLight('#ff9a3c', 0, 26, 1.4); scene.add(boomL); let boomT = 0;
+  const lit = flat(new THREE.PlaneGeometry(17, 17).rotateX(-Math.PI / 2), '#ff9a3c', 1); lit.material.map = tex(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(1, '#ffffff00'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }); lit.renderOrder = 3; let boomT = 0;
   return { spark, smoke, PARTY, glow, fog,
     confetti: (n, x, y, z, s = 5, up = 5) => toss(paper, low ? n >> 1 : n, x, y, z, s, up, PARTY, 4.2, 6, 1),
     explode(x, y, z, fy, color) {
-      boomT = .45; boomL.position.set(x, y + 1.2, z); glow.put(x, y + .8, z, [0, 0, 0], .16, calm ? 3 : 9, '#ffe9b8', 1); glow.put(x, y + .8, z, [0, 0, 0], .4, 4.5, '#ff8a2e', .9);
+      boomT = .45; lit.position.set(x, fy + .08, z); glow.put(x, y + .8, z, [0, 0, 0], .16, calm ? 3 : 9, '#ffe9b8', 1); glow.put(x, y + .8, z, [0, 0, 0], .4, 4.5, '#ff8a2e', .9);
       spark(low ? 40 : 90, x, y + .8, z, ['#fff0b0', '#ffb03a', '#ff6a1f'], 13, .7, .26, 11, 4); smoke(low ? 10 : 22, x, y + .8, z, 5, 1.5, '#5b4a44', 1.5, .62); smoke(low ? 4 : 9, x, y + .5, z, 3, 1.7, '#ff9f4a', .5, .8);
       toss(paper, low ? 50 : 120, x, y + .9, z, 8, 7, PARTY, 4.6, 7, 1); toss(bits, low ? 7 : 15, x, y + .8, z, 8, 8, ['#f5b82e', '#cfd5da', color, color], 3.6, 20, 0);
       rings.forEach((r, i) => { r.t = .55 + i * .15; r.L = r.t; r.big = i ? 6 : 9; r.m.position.set(x, i ? y + .9 : fy + .12, z); r.m.rotation.set(i ? .5 : 0, 0, i ? .3 : 0); }); ball.t = .3; ball.m.position.set(x, y + .8, z);
@@ -44,7 +44,7 @@ export function makeFx(THREE, { mat, mesh, tex }, scene, low, calm) {
     ribbon(who, x, y, z, k) { if (trail.who !== who) { trail.p = []; trail.who = who; } if (who) trail.p.unshift([x, y, z, k]); if (trail.p.length > TN) trail.p.pop(); },
     clear() { for (const P of [paper, bits]) P.d.forEach(d => { if (d.t > 0) d.t = .01; }); burns.forEach(b => { b.t = Math.min(b.t, .3); }); dizzy.forEach(d => { d.t = 0; }); trail.p = []; },
     update(dt, now, px) {
-      glow.m.uniforms.px.value = fog.m.uniforms.px.value = px; glow.step(dt); fog.step(dt); tumble(paper, dt, now); tumble(bits, dt, now); boomT = Math.max(0, boomT - dt); boomL.intensity = boomT ? (boomT / .45) ** 2 * 420 : 0;
+      glow.m.uniforms.px.value = fog.m.uniforms.px.value = px; glow.step(dt); fog.step(dt); tumble(paper, dt, now); tumble(bits, dt, now); boomT = Math.max(0, boomT - dt); lit.visible = boomT > 0; lit.material.opacity = (boomT / .45) ** 2;
       for (const r of rings) { r.t -= dt; r.m.visible = r.t > 0; if (r.t > 0) { const k = 1 - r.t / r.L, s = .3 + r.big * (1 - (1 - k) ** 3); r.m.scale.set(s, s, s); r.m.material.opacity = (1 - k) * .7; } }
       ball.t -= dt; ball.m.visible = ball.t > 0; if (ball.t > 0) { const k = 1 - ball.t / .3; ball.m.scale.setScalar(.4 + 3.2 * Math.sqrt(k)); ball.m.material.opacity = (1 - k) * .32; }
       for (const b of burns) { b.t -= dt; b.m.visible = b.t > 0; b.m.material.opacity = Math.min(.9, b.t / 3); }

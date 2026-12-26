@@ -36,13 +36,13 @@ export class Net {
   move(p, i, stun) { const m = this.m; step(p, m.phase === 'count' || (m.it === this.id && stun > 0) ? { x: 0, y: 0, z: 0, jump: false } : i); }
   // one tick of your own movement, shown at once and sent to the server
   tick(inp) {
-    const m = this.m; if (m.phase === 'count') m.t -= TICK; m.stun = Math.max(0, m.stun - TICK); if (this.id < 0 || !this.ws) return;
+    const m = this.m; if (!m) return; if (m.phase === 'count') m.t -= TICK; m.stun = Math.max(0, m.stun - TICK); if (this.id < 0 || !this.ws) return;
     const q = v => Math.round(v * 1000) / 1000, i = { s: ++this.seq, x: q(inp.x), y: q(inp.y), z: q(inp.z), jump: inp.jump, hit: !!inp.hit, aim: q(inp.aim || 0) }; this.pend.push(i); if (this.pend.length > 90) this.pend.shift(); this.out.push(i.hit ? [i.x, i.y, i.z, i.jump ? 1 : 0, 1, i.aim] : [i.x, i.y, i.z, i.jump ? 1 : 0]);
     if (this.out.length >= 3) { this.send({ k: 'i', g: this.g, s: i.s - this.out.length + 1, a: this.out }); this.out = []; } this.move(m.players[this.id].p, i, m.stun);
   }
   // place everyone else between two known moments
   draw() {
-    const S = this.snaps, m = this.m; if (!S.length) return; this.delay += (Math.max(.08, Math.min(.19, .07 + this.jit)) - this.delay) * .02; const n = (performance.now() / 1000 + this.off - this.delay) / TICK; let j = S.length - 1; while (j > 0 && S[j].n > n) j--; const a = S[j], b = S[j + 1] || a, k = b === a ? 0 : Math.max(0, Math.min(1, (n - a.n) / (b.n - a.n))), ex = b === a ? Math.max(0, Math.min(.12, (n - a.n) * TICK)) : 0;
+    const S = this.snaps, m = this.m; if (!S.length || !m) return; this.delay += (Math.max(.08, Math.min(.19, .07 + this.jit)) - this.delay) * .02; const n = (performance.now() / 1000 + this.off - this.delay) / TICK; let j = S.length - 1; while (j > 0 && S[j].n > n) j--; const a = S[j], b = S[j + 1] || a, k = b === a ? 0 : Math.max(0, Math.min(1, (n - a.n) / (b.n - a.n))), ex = b === a ? Math.max(0, Math.min(.12, (n - a.n) * TICK)) : 0;
     m.players.forEach((o, i) => { if (i === this.id) return; const A = a.P[i], B = b.P[i], p = o.p, L = c => A[c] + (B[c] - A[c]) * k, far = Math.hypot(A[0] - B[0], A[2] - B[2]) > 4, f = k > .5 ? B : A; p.x = far ? f[0] : L(0) + A[3] * ex; p.y = far ? f[1] : L(1); p.z = far ? f[2] : L(2) + A[5] * ex; p.vx = L(3); p.vy = L(4); p.vz = L(5); const d = B[6] - A[6]; p.face = A[6] + Math.atan2(Math.sin(d), Math.cos(d)) * k; p.mode = f[7] & 1 ? 'fly' : 'toy'; p.ground = !!(f[7] & 2); p.sliding = !!(f[7] & 4); });
   }
   fade(dt) { const k = Math.exp(-dt * 11); this.err.x *= k; this.err.y *= k; this.err.z *= k; }
