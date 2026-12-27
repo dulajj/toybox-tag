@@ -8,6 +8,8 @@ const LOOK = {
   tub: { sun: [-9, 26, 10], c: '#fff3e0', i: 2.6, h: ['#eafcff', '#86b8c8', 1.5], fog: ['#cdebf2', 52, 240], bg: '#bfe6ee' },
   yard: { sun: [-18, 25, 11], c: '#fff0c4', i: 3.7, h: ['#cfe9ff', '#7da355', 1.45], fog: ['#c4e4f2', 75, 280], bg: '#8fcdf0' }
 };
+// how calm each room's colours are, so toys are the brightest thing in it: colour left, brightness, extra calm far away, the grey it leans to, and the colour of the line around toys
+const CALM = { bedroom: { sat: .8, bright: .92, far: .34, tone: '#fff1de', edge: '#fff6dc' }, kitchen: { sat: .8, bright: .9, far: .34, tone: '#fff4e4', edge: '#fff6dc' }, tub: { sat: .86, bright: .88, far: .3, tone: '#eefaff', edge: '#1b2745' }, yard: { sat: .8, bright: .94, far: .34, tone: '#f8ffe8', edge: '#fffbe6' } };
 const TINT = { bedroom: '#5a3340', kitchen: '#4a3a52', tub: '#5f8798', yard: '#4d6a5c' };
 const live = o => { o.userData.live = true; return o; }; // moves, so it can't be glued to the rest
 export function buildMap(id, THREE, kit, scene, R, low, look) {
@@ -87,7 +89,7 @@ export function buildMap(id, THREE, kit, scene, R, low, look) {
   const podium = new THREE.Group(); podium.visible = false; podium.position.set(...M.podium); const steps = [[0, 1.7, '#f5b82e', '1'], [-1.75, 1.15, '#2c6fb7', '2'], [1.75, .75, '#d8412f', '3']]; for (const [x, h, c, n] of steps) { const f = pic(letterT(n, c), { roughness: .5 }), o = paint(c), p = mesh(roundBox(1.7, h, 1.7, .12, k), [o, o, o, o, f, o], x, h / 2, 0); if (h < 1.6) { const t = letterT(n, c).clone(); t.repeat.set(1, h / 1.7); t.offset.set(0, (1 - h / 1.7) / 2); p.material[4] = pic(t, { roughness: .5 }); } p.receiveShadow = true; podium.add(p); } add(podium);
 
   const C = { THREE, kit, M, low, rnd, root, add, still, plane, deco, flat, glow, glowT, pool, poster, word, dot, pic, letterT, roundBox, grain, weave, SUN, R, RX, RZ, RH, mat, mesh, tex, bake, k, label, G, cy, STEEL, paint, bump: C0.bump }, moves = EXTRA[id](C), time = { value: 0 }, extra = decorate(id, { ...C, live, time }), update = (dt, now, t, px, fx, ...r) => { time.value = now; moves(dt, now, t, px, fx, ...r); extra?.(dt, now, t, px, fx, level); }; live(podium); look.freeze(root); look.dressAll(root);
-  return { root, sun, SUN, podium, steps: steps.map(([x, h]) => [M.podium[0] + x, M.podium[1] + h, M.podium[2]]), fog: new THREE.Fog(...L0.fog), bg: new THREE.Color(L0.bg), update, shade: look.shade(M), tint: TINT[id] };
+  return { root, sun, SUN, podium, steps: steps.map(([x, h]) => [M.podium[0] + x, M.podium[1] + h, M.podium[2]]), fog: new THREE.Fog(...L0.fog), bg: new THREE.Color(L0.bg), update, shade: look.shade(M), tint: TINT[id], calm: CALM[id] };
 }
 const EXTRA = {
 bedroom({ bump, THREE, low, rnd, add, still, plane, deco, flat, glow, glowT, pool, poster, word, dot, SUN, RX, RZ, RH, mat, mesh, tex, roundBox, bake, pic, letterT, M, paint }) {

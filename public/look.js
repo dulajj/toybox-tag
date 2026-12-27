@@ -1,10 +1,11 @@
 // Cheap good looks: soft shading stored once per map in a small 3D grid, and one mesh instead of hundreds.
 export function makeLook(THREE, low) {
   const blank = new THREE.Data3DTexture(new Uint8Array([255]), 1, 1, 1); blank.format = THREE.RedFormat; blank.needsUpdate = true;
-  const U = { aoT: { value: blank }, aoA: { value: new THREE.Vector3() }, aoS: { value: new THREE.Vector3(1, 1, 1) }, aoK: { value: new THREE.Color('#fff') } };
+  const U = { aoT: { value: blank }, aoA: { value: new THREE.Vector3() }, aoS: { value: new THREE.Vector3(1, 1, 1) }, aoK: { value: new THREE.Color('#fff') }, calm: { value: new THREE.Vector4(1, 1, 0, 0) }, calmC: { value: new THREE.Color('#fff') }, edgeC: { value: new THREE.Color('#fff') } };
+  const POP = { pop: 1, key: 'pop' }; // toys, flies, the bomb and stars keep their full colour
   // every surface asks the grid how open the space in front of it is
   function dress(m, more) {
-    if (!m || m.userData.look || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial)) return m; m.userData.look = 1; const old = m.onBeforeCompile, key = 'look ' + (more?.key || '') + m.customProgramCacheKey(); // never share a program with surfaces that skip this
+    if (!m || m.userData.look || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial)) return m; m.userData.look = 1; const old = m.onBeforeCompile, pop = more?.pop, key = 'look ' + (more?.key || '') + m.customProgramCacheKey(); // never share a program with surfaces that skip this
     m.onBeforeCompile = (h, r) => { old.call(m, h, r); Object.assign(h.uniforms, U, more?.uniforms);
       h.vertexShader = 'varying vec3 vLw; varying vec3 vLn;\n' + h.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
         { vec4 q=vec4(transformed,1.); vec3 n=objectNormal;
@@ -12,17 +13,18 @@ export function makeLook(THREE, low) {
           q=instanceMatrix*q; n=mat3(instanceMatrix)*n;
         #endif
         vLw=(modelMatrix*q).xyz; vLn=mat3(modelMatrix)*n; }`);
-      h.fragmentShader = 'uniform highp sampler3D aoT; uniform vec3 aoA; uniform vec3 aoS; uniform vec3 aoK; varying vec3 vLw; varying vec3 vLn;\n' + h.fragmentShader.replace('#include <aomap_fragment>', `
-        { float o=texture(aoT,(vLw+normalize(vLn)*.8-aoA)/aoS).r; vec3 k=mix(aoK,vec3(1.),o); reflectedLight.indirectDiffuse*=k;
+      h.fragmentShader = 'uniform vec4 calm; uniform vec3 calmC; uniform highp sampler3D aoT; uniform vec3 aoA; uniform vec3 aoS; uniform vec3 aoK; varying vec3 vLw; varying vec3 vLn;\n' + h.fragmentShader.replace('#include <aomap_fragment>', `
+        { float o=texture(aoT,(vLw+normalize(vLn)*.8-aoA)/aoS).r; ${pop ? 'o=mix(o,1.,.55);' : ''} vec3 k=mix(aoK,vec3(1.),o); reflectedLight.indirectDiffuse*=k;
         #ifdef LAMBERT
           totalEmissiveRadiance*=k;
         #else
           reflectedLight.indirectSpecular*=o; reflectedLight.directDiffuse*=.8+.2*o;
         #endif
-        }`); more?.shader?.(h); };
+        }`).replace('#include <opaque_fragment>', pop ? '#include <opaque_fragment>' : `{ float l=dot(outgoingLight,vec3(.3,.56,.14)), far=smoothstep(7.,30.,length(vViewPosition)); outgoingLight=mix(calmC*l,outgoingLight,calm.x-calm.z*far)*calm.y; }
+#include <opaque_fragment>`); more?.shader?.(h); };
     m.customProgramCacheKey = () => key; return m;
   }
-  const dressAll = root => root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) dress(m); });
+  const dressAll = (root, more) => root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) dress(m, more); });
   // how open is every spot of the map? 1 = wide open, 0 = a tight corner
   function shade(M) {
     const s = low ? 1.25 : .8, { x: X, z: Z, h: H } = M.room, top = M.outdoor ? 20 : H, nx = Math.ceil(2 * X / s), ny = Math.ceil(top / s), nz = Math.ceil(2 * Z / s), n = nx * ny * nz, S = new Float32Array(n), at = (i, j, k) => i + nx * (j + ny * k), sx = 2 * X / nx, sy = top / ny, sz = 2 * Z / nz;
@@ -35,7 +37,7 @@ export function makeLook(THREE, low) {
     const px = new Uint8Array(n); for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let v = out[at(i, j, k)]; if (S[at(i, j, k)] > .5) { let t = 0, c = 0; for (const [a, b, d] of D) { const x = i + a, y = j + b, z = k + d; if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz || S[at(x, y, z)] > .5) continue; t += out[at(x, y, z)]; c++; } if (c) v = t / c; } px[at(i, j, k)] = 255 * Math.max(0, Math.min(1, (v - .22) / .56)); }
     const t = new THREE.Data3DTexture(px, nx, ny, nz); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return { t, A: new THREE.Vector3(-X, 0, -Z), S: new THREE.Vector3(2 * X, top, 2 * Z) };
   }
-  const use = (g, tint) => { U.aoT.value = g.t; U.aoA.value.copy(g.A); U.aoS.value.copy(g.S); U.aoK.value.set(tint); };
+  const use = (g, tint, c) => { U.calm.value.set(c.sat, c.bright, c.far, 0); U.calmC.value.set(c.tone); U.edgeC.value.set(c.edge); U.aoT.value = g.t; U.aoA.value.copy(g.A); U.aoS.value.copy(g.S); U.aoK.value.set(tint); };
   // glue everything that never moves into a few big meshes
   function freeze(root) {
     root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), B = new Map(), gone = [], white = new THREE.Color(1, 1, 1);
@@ -49,5 +51,5 @@ export function makeLook(THREE, low) {
       const m = b.plain ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: b.m.roughness, metalness: b.m.metalness, side: b.m.side }) : b.m, o = new THREE.Mesh(g, m); o.castShadow = b.cast; o.receiveShadow = b.recv; root.add(o); }
     return B.size;
   }
-  return { U, dress, dressAll, shade, use, freeze, low };
+  return { U, POP, dress, dressAll, shade, use, freeze, low };
 }
