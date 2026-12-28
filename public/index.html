@@ -170,7 +170,7 @@ function cast(list) {
   for (const a of actors) { scene.remove(a.v.g, a.f.g, a.halo); if (a.tag) { scene.remove(a.tag); a.tag.material.map.dispose(); a.tag.material.dispose(); } a.v.m.dispose(); a.f.g.children[0].material.dispose(); }
   fx.clear(); actors = list.map(({ p, name, color, toy }, i) => { const a = { p, name, color, v: toyView(color, toy), f: flyView(), halo: haloView(), tag: i !== myId ? label(name) : null, o: {} }; sync(a); return a; }); mine = actors[Math.max(0, myId)]; me = mine.p;
 }
-function lobby() { match = null; myId = 0; live = false; const p = S.makePlayer(...S.M.spawn); podiumOn = false; const w = net?.inRoom && net.info?.who.find(o => o.id === net.info.you); cast([{ p, name: 'You', color: w?.color || '#d8412f', toy: cfg.toy }, ...S.M.dummies.map(([x, y, z, c], i) => { const q = S.makePlayer(x, y, z); q.face = i * 2; return { p: q, name: ['Pip', 'Cog', 'Bolt'][i], color: c, toy: ['bear', 'dino', 'duck'][i] }; })]); camY = p.y; }
+function lobby() { match = null; myId = 0; live = false; const p = S.makePlayer(...S.M.spawn); podiumOn = false; const w = net?.inRoom && net.info?.who.find(o => o.id === net.info.you); cast([{ p, name: 'You', color: w?.color || '#d8412f', toy: cfg.toy }, ...S.M.dummies.map(([x, y, z, c], i) => { const q = S.makePlayer(x, y, z); q.face = i * 2; return { p: q, name: ['Pip', 'Cog', 'Bolt'][i], color: c, toy: ['pirate', 'knight', 'dancer'][i] }; })]); camY = p.y; }
 // soft blob under the player: shows where you'll land
 const blob = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .3, depthWrite: false })); blob.rotation.x = -Math.PI / 2; scene.add(blob);
 const starG = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .22 : .48; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(s, { depth: .12, bevelSize: .04, bevelThickness: .04, bevelSegments: 1 }); g.translate(0, 0, -.06); return g; })();
@@ -251,6 +251,7 @@ const hit = () => { if (playing && me.mode === 'toy') hitQ = 8; };
 const press = (id, v) => { for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === String(v)); };
 const setTab = t => { tab = t; press('tab', t); $('liveP').hidden = t !== 'live'; $('soloP').hidden = t === 'live'; note(''); };
 $('tab').onclick = e => e.target.dataset.v && setTab(e.target.dataset.v);
+if (!TOYS.some(t => t[0] === cfg.toy)) cfg.toy = TOYS[0][0];
 for (const id of ['toyH', 'toyR']) { $(id).innerHTML = TOYS.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join(''); press(id, cfg.toy); $(id).onclick = e => { const v = e.target.dataset.v; if (!v) return; cfg.toy = net.toy = v; press('toyH', v); press('toyR', v); try { localStorage.setItem('toytag', JSON.stringify(cfg)); } catch {} net.send({ k: 'toy', toy: v }); lobby(); if (net.inRoom) stars.forEach(s => { s.m.visible = false; }); }; }
 const code4 = () => [...crypto.getRandomValues(new Uint8Array(4))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[b % 24]).join('');
 const myName = () => { const n = $('name').value.trim() || 'Toy'; try { localStorage.setItem('toytag-name', n); } catch {} return n; };
@@ -273,7 +274,7 @@ net = new Net((k, d) => {
   if (k === 'fix' && mine) { if (d.snap) { sync(mine); camY = me.y; } else { mine.o.x -= d.dx; mine.o.y -= d.dy; mine.o.z -= d.dz; } if (d.mode) ui(); }
   if (k === 'ev' && live) heard(d);
 });
-net.toy = cfg.toy; if (!TOYS.some(t => t[0] === cfg.toy)) cfg.toy = net.toy = TOYS[0][0];
+net.toy = cfg.toy;
 $('make').onclick = () => { making = true; busy(true); note('Making your room'); net.open(code4(), myName(), true); };
 $('joinF').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) return note('A room code is four letters.'); busy(true); note('Joining'); net.open(c, myName()); };
 $('rleave').onclick = quit; $('rstart').onclick = () => { ac ??= window.AudioContext ? new AudioContext() : null; ac?.resume?.(); if (!touch) lock(); net.send({ k: 'start' }); };
