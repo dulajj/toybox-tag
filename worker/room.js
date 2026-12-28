@@ -6,7 +6,7 @@ import { brain } from '../public/bots.js';
 import { MAP_IDS } from '../public/maps.js';
 export const MAX = 8, SNAP = 3, COLORS = ['#d8412f', '#2f7fd6', '#35a55b', '#f2c230', '#8e5bd0', '#f08a24', '#26b0aa', '#ec6fa6'];
 const BOTS = ['Pip', 'Cog', 'Bolt', 'Dot', 'Zip', 'Tock', 'Mimi'], IDLE = { x: 0, y: 0, z: 0, jump: false };
-const TOYS = ['robot', 'bear', 'dino', 'soldier', 'duck'], toyOf = t => TOYS.includes(t) ? t : 'robot';
+const TOYS = ['sprocket', 'pirate', 'knight', 'diver', 'magician', 'dancer'], toyOf = t => TOYS.includes(t) ? t : 'sprocket';
 const num = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0, r2 = v => Math.round(v * 100) / 100;
 export const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 12) || 'Toy';
 export class RoomCore {
@@ -45,7 +45,7 @@ export class RoomCore {
   start() {
     const on = [...this.mem.values()].filter(u => u.conn), bots = Math.min(this.cfg.bots, MAX - on.length); if (on.length + bots < 2) return;
     const used = on.map(u => u.color), free = COLORS.filter(c => !used.includes(c)); for (const u of this.mem.values()) u.pid = -1;
-    this.m = new Match({ map: this.chooseMap(), mode: this.cfg.mode, skill: this.cfg.skill, fly: this.cfg, hide: this.cfg.hide, fuse: this.cfg.fuse, players: [...on.map(u => ({ name: u.name, color: u.color, toy: u.toy, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', toy: TOYS[(i + 1) % 5], bot: true }))] });
+    this.m = new Match({ map: this.chooseMap(), mode: this.cfg.mode, skill: this.cfg.skill, fly: this.cfg, hide: this.cfg.hide, fuse: this.cfg.fuse, players: [...on.map(u => ({ name: u.name, color: u.color, toy: u.toy, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', toy: TOYS[(i + on.length) % TOYS.length], bot: true }))] });
     this.n = 0; this.pend = []; this.evs = {}; on.forEach((u, i) => { u.pid = i; u.q = []; u.ack = 0; u.bank = 0; u.quiet = 0; }); for (const u of on) this.go(u); this.lobby();
     clearInterval(this.tmr); let last = this.clock(), acc = 0; this.tmr = setInterval(() => { const t = this.clock(); acc += Math.min(250, t - last) / 1000; last = t; while (acc >= TICK && this.m) { acc -= TICK; this.tick(); } }, 1000 / 60);
   }

@@ -7,7 +7,7 @@ export class Net {
   constructor(on) { this.on = on; this.key = store('tt-key') || hex(); store('tt-key', this.key); this.err = { x: 0, y: 0, z: 0 }; this.ping = 0; this.wipe(); }
   wipe() { this.seq = 0; this.pend = []; this.out = []; this.snaps = []; this.off = null; this.m = null; this.jit = .03; this.delay = .1; }
   open(room, name, create) {
-    this.shut(); this.room = room; this.name = name; this.want = true; const q = new URLSearchParams({ room, key: this.key, name, toy: this.toy || 'robot', create: create ? 1 : 0 });
+    this.shut(); this.room = room; this.name = name; this.want = true; const q = new URLSearchParams({ room, key: this.key, name, toy: this.toy || 'sprocket', create: create ? 1 : 0 });
     const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live?${q}`);
     ws.onmessage = e => { if (this.ws === ws) this.got(JSON.parse(e.data)); };
     ws.onopen = () => { clearInterval(this.beat); const b = () => this.send({ k: 'p', t: performance.now(), r: Math.round(this.ping), d: Math.round(this.delay * 1000) }); b(); this.beat = setInterval(b, 2000); };
