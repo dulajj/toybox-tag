@@ -4,9 +4,10 @@ import { botInput, brain, flood, nearest, nav, useNav, SKILL } from './bots.js';
 export const RULES = { reach: 2.1, stun: .5, noBack: 1.6, tagTime: 120, tagHeat: 14, fuse: [17, 24], fuseMin: 11, gap: 2.6, count: 3, hide: 4, rest: 3, spot: 2.6 }; // hide: seconds before a hider is revealed, rest: seconds to be able to hide again, spot: how far counts as moving on
 export const FUSES = [0, 10, 15, 20, 30, 45];
 export class Match {
-  constructor({ mode, players, skill = 'normal', fly = {}, map = 'bedroom', hide = true, fuse = 0 }) {
+  constructor({ mode, players, skill = 'normal', fly = {}, map = 'bedroom', hide = true, glow = {}, fuse = 0 }) {
     this.fuseSet = FUSES.includes(fuse) ? fuse : 0; // seconds picked by the host, or 0 for a surprise
-    this.hide = hide !== false; this.cut = {};
+    this.hide = hide !== false; this.glow = { red: glow.red !== false, gold: glow.gold !== false }; // the holder in red, everyone the holder can pass to in yellow
+    this.cut = {};
     this.map = map; useMap(map, 0); useNav();
     this.fly = { buzz: fly.buzz !== false, spot: fly.spot !== false }; // what the host lets flies do
     Object.assign(this, { mode, skill: SKILL[skill], time: 0, phase: 'count', t: RULES.count, it: -1, last: -1, lastT: 0, stun: 0, fuse: 0, fuseMax: 1, left: RULES.tagTime, ev: [], fl: null, flT: 0, hist: [], lag: {} });

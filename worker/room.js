@@ -10,7 +10,7 @@ const TOYS = ['sprocket', 'pirate', 'knight', 'diver', 'magician', 'dancer'], to
 const num = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0, r2 = v => Math.round(v * 100) / 100;
 export const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 12) || 'Toy';
 export class RoomCore {
-  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal', buzz: true, spot: true, map: 'bedroom', pick: 'host', hide: true, fuse: 0 }; this.m = null; this.n = 0; this.tmr = null; this.idle = null; this.uid = 0; }
+  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal', buzz: true, spot: true, map: 'bedroom', pick: 'host', hide: true, red: true, gold: true, fuse: 0 }; this.m = null; this.n = 0; this.tmr = null; this.idle = null; this.uid = 0; }
   // conn: { send(text), close() }. Returns the member, or null if refused.
   join(conn, { key, name, create, toy }) {
     let u = this.mem.get(key); const say = o => conn.send(JSON.stringify(o));
@@ -39,19 +39,19 @@ export class RoomCore {
     if (d.k === 'vote') { u.vote = MAP_IDS.includes(d.map) || d.map === 'random' ? d.map : null; return this.lobby(); }
     if (d.k === 'name') { u.name = cleanName(d.name); return this.lobby(); }
     if (u.key !== this.host || this.m && this.m.phase !== 'over') return;
-    if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; if (MAP_IDS.includes(c.map) || c.map === 'random') this.cfg.map = c.map; if (FUSES.includes(c.fuse)) this.cfg.fuse = c.fuse; if (['host', 'vote'].includes(c.pick)) this.cfg.pick = c.pick; for (const k of ['buzz', 'spot', 'hide']) if (typeof c[k] === 'boolean') this.cfg[k] = c[k]; this.lobby(); }
+    if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; if (MAP_IDS.includes(c.map) || c.map === 'random') this.cfg.map = c.map; if (FUSES.includes(c.fuse)) this.cfg.fuse = c.fuse; if (['host', 'vote'].includes(c.pick)) this.cfg.pick = c.pick; for (const k of ['buzz', 'spot', 'hide', 'red', 'gold']) if (typeof c[k] === 'boolean') this.cfg[k] = c[k]; this.lobby(); }
     if (d.k === 'start') this.start();
   }
   start() {
     const on = [...this.mem.values()].filter(u => u.conn), bots = Math.min(this.cfg.bots, MAX - on.length); if (on.length + bots < 2) return;
     const used = on.map(u => u.color), free = COLORS.filter(c => !used.includes(c)); for (const u of this.mem.values()) u.pid = -1;
-    this.m = new Match({ map: this.chooseMap(), mode: this.cfg.mode, skill: this.cfg.skill, fly: this.cfg, hide: this.cfg.hide, fuse: this.cfg.fuse, players: [...on.map(u => ({ name: u.name, color: u.color, toy: u.toy, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', toy: TOYS[(i + on.length) % TOYS.length], bot: true }))] });
+    this.m = new Match({ map: this.chooseMap(), mode: this.cfg.mode, skill: this.cfg.skill, fly: this.cfg, hide: this.cfg.hide, glow: this.cfg, fuse: this.cfg.fuse, players: [...on.map(u => ({ name: u.name, color: u.color, toy: u.toy, bot: false })), ...Array.from({ length: bots }, (_, i) => ({ name: BOTS[i], color: free[i] || '#999999', toy: TOYS[(i + on.length) % TOYS.length], bot: true }))] });
     this.n = 0; this.pend = []; this.evs = {}; on.forEach((u, i) => { u.pid = i; u.q = []; u.ack = 0; u.bank = 0; u.quiet = 0; }); for (const u of on) this.go(u); this.lobby();
     clearInterval(this.tmr); let last = this.clock(), acc = 0; this.tmr = setInterval(() => { const t = this.clock(); acc += Math.min(250, t - last) / 1000; last = t; while (acc >= TICK && this.m) { acc -= TICK; this.tick(); } }, 1000 / 60);
   }
   stop() { clearInterval(this.tmr); this.tmr = null; this.m = null; }
   // g marks this session's inputs, so late ones from before a reconnect or an earlier round are ignored
-  go(u) { u.g = (u.g || 0) + 1; u.q = []; u.ack = 0; u.conn?.send(JSON.stringify({ k: 'go', g: u.g, mode: this.m.mode, map: this.m.map, fly: this.m.fly, hide: this.m.hide, cut: Object.fromEntries(Object.entries(this.m.cut).filter(([, t]) => this.m.time - t < 15)), id: u.pid, players: this.m.players.map(o => ({ name: o.name, color: o.color, toy: o.toy, bot: o.bot })), s: this.snap(u) })); }
+  go(u) { u.g = (u.g || 0) + 1; u.q = []; u.ack = 0; u.conn?.send(JSON.stringify({ k: 'go', g: u.g, mode: this.m.mode, map: this.m.map, fly: this.m.fly, hide: this.m.hide, glow: this.m.glow, cut: Object.fromEntries(Object.entries(this.m.cut).filter(([, t]) => this.m.time - t < 15)), id: u.pid, players: this.m.players.map(o => ({ name: o.name, color: o.color, toy: o.toy, bot: o.bot })), s: this.snap(u) })); }
   tick() {
     const m = this.m, inp = {}; this.n++;
     for (const u of this.mem.values()) { if (u.pid < 0 || !u.conn) continue; m.lag[u.pid] = Math.min(19, Math.round((u.rtt + u.view) / 1000 * 60));

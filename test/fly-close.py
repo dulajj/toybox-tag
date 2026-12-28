@@ -1,0 +1,10 @@
+# the fly close up from four sides, then in a round on two maps
+from playwright.sync_api import sync_playwright
+from PIL import Image
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); g=b.new_page(viewport={'width':1000,'height':700},device_scale_factor=3); g.set_default_timeout(60000); g.on('pageerror',lambda e:print('ERR',e)); g.on('console',lambda m:m.type=='error' and 'Failed to load' not in m.text and print(m.text[:900]))
+    g.add_init_script("const q=requestAnimationFrame;let n=0;window.requestAnimationFrame=f=>n++<2?q(f):0"); g.goto('http://localhost:3111/'); g.wait_for_function("!document.getElementById('go').disabled",polling=300); im=[]
+    for i,(m,me,face,dist) in enumerate([('bedroom',(6,1.5,7),.6,3.4),('bedroom',(6,1.5,7),2.4,3.4),('bedroom',(6,1.5,7),-1.45,3.4),('bedroom',(6,.4,7),3.14,3.4),('bedroom',(6,1.2,7),3.0,4),('yard',(-20,1.2,-4),2.6,4)]):
+        g.evaluate("m=>{document.getElementById('quit').click();document.querySelector('[data-v=solo]').click();document.querySelector(`#smap [data-v=${m}]`).click();document.getElementById('go').click()}",m); g.wait_for_function("m=>__t.match&&__t.mapId===m",arg=m,polling=200); g.add_style_tag(content='body>*:not(#c){display:none!important}')
+        g.evaluate("""([me,face,d,i])=>{const T=__t,M=T.match,A=T.actors;M.phase='gap';M.t=99;M.time=5;A.forEach((a,k)=>{const q=k?(i>3&&k<4?[me[0]+[0,-1.6,1.6,.6][k],me[1]+[0,.5,-1.2,1][k],me[2]-[0,2,2.2,4][k]]:[24,0,17]):me;Object.assign(a.p,{x:q[0],y:q[1],z:q[2],face:face+k*1.4,vx:0,vy:0,vz:0,ground:false,mode:k===2&&i>3?'toy':'fly'});if(k===2)a.p.ground=true;Object.assign(a.o,{x:q[0],y:q[1],z:q[2]})});T.set(0,i===3?-.25:.25,d);for(let q=0;q<16;q++)T.draw(.021)}""",[me,face,dist,i]); g.screenshot(path='/tmp/x.png'); k=Image.open('/tmp/x.png').convert('RGB'); im.append(k.crop((1000,850,2000,1550)) if i<4 else k.resize((1000,700)))
+    W=Image.new('RGB',(2000,2100)); [W.paste(k,(i%2*1000,i//2*700)) for i,k in enumerate(im)]; W.save('/tmp/fc.png')
