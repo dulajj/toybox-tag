@@ -2,8 +2,8 @@
 export const TOYS = [['sprocket', 'Sprocket'], ['pirate', 'Pirate'], ['knight', 'Knight'], ['diver', 'Diver'], ['magician', 'Magician'], ['dancer', 'Ballerina']];
 // how high each one's hands and hat reach, so the bomb sits right
 export const TALL = { sprocket: .16, pirate: .24, knight: .3, diver: .2, magician: .42, dancer: .24 };
-// how each one moves: arm and leg swing, side to side rock, and a spin in the air
-export const WAYS = { sprocket: { swing: .9, rock: .05 }, pirate: { swing: 1.05, rock: .13 }, knight: { swing: .72, rock: .1 }, diver: { swing: .85, rock: .15 }, magician: { swing: 1.15, rock: .04 }, dancer: { swing: 1.1, rock: .02, spin: 1, out: .62 } };
+// how each one moves: arm and leg swing, side to side rock, a spin in the air, softer elbows, and a stiff wooden knee
+export const WAYS = { sprocket: { swing: .9, rock: .05 }, pirate: { swing: 1.05, rock: .13, peg: .45 }, knight: { swing: .72, rock: .1 }, diver: { swing: .85, rock: .15 }, magician: { swing: 1.15, rock: .04 }, dancer: { swing: 1.1, rock: .02, spin: 1, out: .62, elbow: .45 } };
 // what a part is made of: how rough, how metallic, furry (+) or bumpy (-), glows by itself
 const FIN = { paint: [.32, .15, 0, 0], steel: [.3, .85, 0, 0], brass: [.28, .8, 0, 0], fur: [.95, 0, 1, 0], cloth: [.9, 0, .45, 0], rubber: [.24, 0, 0, 0], skin: [.5, 0, -1, 0], wood: [.3, 0, .06, 0], gloss: [.12, 0, 0, 0], matt: [.7, 0, 0, 0], lamp: [.5, 0, 0, 1] };
 const EYE = 1, PUPIL = 2, OPEN = 3, JAW = 4, BROW = 5, SHUT = 6; // how face parts move
@@ -91,19 +91,24 @@ export function makeToys(THREE, { mesh, roundBox }, scene, look) {
     },
   };
   // squash a limb into one mesh, keeping what each spot is made of and how it moves
-  function bake(root) {
-    root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(); if (root.scale.x !== 1) inv.premultiply(new THREE.Matrix4().makeScale(root.scale.x, root.scale.y, root.scale.z)); const A = { position: [], normal: [], color: [], fin: [], ey: [] }, I = []; let n = 0; const v = new THREE.Vector3();
-    root.traverse(o => { if (!o.isMesh) return; const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, mt = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), nm = new THREE.Matrix3().getNormalMatrix(mt), c = o.material.color, u = o.userData; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mt); A.position.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); A.normal.push(v.x, v.y, v.z); A.color.push(c.r, c.g, c.b); A.fin.push(...u.fin); A.ey.push(...(u.about || [0, 0, 0]), u.face); } for (let i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + n); n += P.count; g.dispose(); });
-    const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'fin' || k === 'ey' ? 4 : 3)); g.setIndex(I); return g;
+  function bake(root, limb = 0, peg = false) {
+    const J = peg ? -.158 : limb < 3 ? -.178 : -.214, bb = new THREE.Box3();
+    root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(); if (root.scale.x !== 1) inv.premultiply(new THREE.Matrix4().makeScale(root.scale.x, root.scale.y, root.scale.z)); const A = { position: [], normal: [], color: [], fin: [], ey: [], jt: [] }, I = []; let n = 0; const v = new THREE.Vector3();
+    root.traverse(o => { if (!o.isMesh) return; const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, mt = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), nm = new THREE.Matrix3().getNormalMatrix(mt), c = o.material.color, u = o.userData; g.computeBoundingBox(); const my = bb.copy(g.boundingBox).applyMatrix4(mt).getCenter(v).y, jt = limb ? [limb, Math.abs(my - J) < .018 ? .5 : my < J ? 1 : 0, J, limb > 2 && !peg && my < -.388 ? 1 : 0] : [0, 0, 0, 0]; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(mt); A.position.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); A.normal.push(v.x, v.y, v.z); A.color.push(c.r, c.g, c.b); A.fin.push(...u.fin); A.ey.push(...(u.about || [0, 0, 0]), u.face); A.jt.push(...jt); } for (let i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + n); n += P.count; g.dispose(); });
+    const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, new THREE.Float32BufferAttribute(A[k], k === 'fin' || k === 'ey' || k === 'jt' ? 4 : 3)); g.setIndex(I); if (limb) { g.computeBoundingSphere(); g.boundingSphere.radius *= 1.7; } return g;
   }
   const cache = {};
   function parts(kind, color) {
     return cache[kind + color] ??= (() => { const g = new THREE.Group(), at = (x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); return o; }, o = { at: {} };
       const p = { head: at(0, .885, 0), key: at(0, .7, -.09), la: at(-.15, .83, 0), ra: at(.15, .83, 0), ll: at(-.068, .475, 0), rl: at(.068, .475, 0) }; p.key.scale.setScalar(.72);
       fin = FIN.paint; make[kind](color, g, p.head, p); as('brass', () => { p.key.add(cyl(GOLD, .025, .025, .16, 0, 0, -.07, [Math.PI / 2, 0, 0]), ring(GOLD, .035, .012, 0, 0, -.03)); for (const s of [-1, 1]) p.key.add(ring(GOLD, .075, .026, s * .09, 0, -.16)); });
-      for (const k in p) { o.at[k] = p[k].position.clone(); p[k].position.set(0, 0, 0); p[k].updateMatrixWorld(true); o[k] = bake(p[k]); } o.b = bake(g); return o; })();
+      for (const k in p) { o.at[k] = p[k].position.clone(); p[k].position.set(0, 0, 0); p[k].updateMatrixWorld(true); o[k] = bake(p[k], ['la', 'ra', 'll', 'rl'].indexOf(k) + 1, kind === 'pirate' && k === 'll'); } o.b = bake(g); return o; })();
   }
-  const VERT = `attribute vec4 fin; attribute vec4 ey; uniform vec4 mood; uniform vec3 gaze; varying vec4 vF; varying vec3 vO;\n`, FACE = `#include <begin_vertex>
+  const VERT = `attribute vec4 fin; attribute vec4 ey; uniform vec4 mood; uniform vec3 gaze; varying vec4 vF; varying vec3 vO;
+    attribute vec4 jt; uniform vec4 bend; uniform vec2 foot; // elbows, knees and ankles
+    vec2 rx(vec2 v,float a){ float c=cos(a), s=sin(a); return vec2(c*v.x-s*v.y,s*v.x+c*v.y); }
+    void limb(inout vec3 p,float at){ if(jt.x<.5) return; if(jt.w>0.){ p.y+=.4*at; p.yz=rx(p.yz,(jt.x<3.5?foot.x:foot.y)*jt.w); p.y-=.4*at; }
+      float a=jt.x<1.5?bend.x:jt.x<2.5?bend.y:jt.x<3.5?bend.z:bend.w; p.y-=jt.z*at; p.yz=rx(p.yz,a*jt.y); p.y+=jt.z*at; }\n`, FACE = `#include <begin_vertex>
     vF=fin; vO=position; if(ey.w>.5){ vec3 d=transformed-ey.xyz; float w=ey.w;
       if(w<1.5){ d*=1.+.3*mood.y; d.y*=1.-.93*mood.x; }
       else if(w<2.5){ d*=1.-.3*mood.y; d.z+=.026*mood.y; d.xy+=gaze.xy*vec2(.022,.016); d.y*=1.-.93*mood.x; }
@@ -111,7 +116,8 @@ export function makeToys(THREE, { mesh, roundBox }, scene, look) {
       else if(w<4.5) d.y-=mood.z*.05;
       else if(w<5.5){ float a=sign(ey.x)*(gaze.z*.5-mood.y*.42), c=cos(a), s=sin(a); d.xy=mat2(c,s,-s,c)*d.xy; d.y+=mood.y*.03-gaze.z*.022+mood.w*.018-mood.x*.012; }
       else d*=max(.001,1.-mood.z);
-      transformed=ey.xyz+d; }`;
+      transformed=ey.xyz+d; }
+    limb(transformed,1.);`, TURN = '#include <beginnormal_vertex>\n limb(objectNormal,0.);';
   const NOISE = `float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }\n`;
   const DETAIL = `#include <normal_fragment_maps>
@@ -119,23 +125,26 @@ export function makeToys(THREE, { mesh, roundBox }, scene, look) {
       else if(z<-.02){ vec3 q=vO*62.; float a=sin(q.x)*sin(q.y+q.x*.5)*sin(q.z); normal=normalize(normal+.16*a*vec3(sin(q.y),sin(q.z),0.)); diffuseColor.rgb*=1.+.10*a; }
       else if(vF.y>.1){ float a=n3(vO*vec3(8.,60.,8.)); roughnessFactor=clamp(roughnessFactor+(a-.45)*.3,.08,1.); diffuseColor.rgb*=.93+.12*a; } }`;
   return function toyView(color, kind) {
-    if (!make[kind]) kind = 'sprocket'; const b = parts(kind, color), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, emissive: '#ff3300', emissiveIntensity: 0 }), g = new THREE.Group(), q = {}, mood = { value: new THREE.Vector4() }, gaze = { value: new THREE.Vector3() }, rim0 = new THREE.Color(color).lerp(new THREE.Color('#fff'), .55), rimC = { value: rim0.clone() };
-    look.dress(m, { key: 'toy', pop: 1, uniforms: { mood, gaze, rimC }, shader: h => {
-      h.vertexShader = VERT + h.vertexShader.replace('#include <begin_vertex>', FACE).replace('#include <color_vertex>', '#include <color_vertex>\n if(ey.w>.5&&ey.w<1.5) vColor.rgb*=1.-.75*smoothstep(.5,1.,mood.x);');
+    if (!make[kind]) kind = 'sprocket'; const b = parts(kind, color), m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, emissive: '#ff3300', emissiveIntensity: 0 }), g = new THREE.Group(), q = {}, mood = { value: new THREE.Vector4() }, gaze = { value: new THREE.Vector3() }, bend = { value: new THREE.Vector4() }, foot = { value: new THREE.Vector2() }, rim0 = new THREE.Color(color).lerp(new THREE.Color('#fff'), .55), rimC = { value: rim0.clone() };
+    look.dress(m, { key: 'toy', pop: 1, uniforms: { mood, gaze, bend, foot, rimC }, shader: h => {
+      h.vertexShader = VERT + h.vertexShader.replace('#include <beginnormal_vertex>', TURN).replace('#include <begin_vertex>', FACE).replace('#include <color_vertex>', '#include <color_vertex>\n if(ey.w>.5&&ey.w<1.5) vColor.rgb*=1.-.75*smoothstep(.5,1.,mood.x);');
       h.fragmentShader = 'varying vec4 vF; varying vec3 vO; uniform vec3 rimC;\n' + (low ? '' : NOISE) + h.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vF.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vF.y;')
         .replace('#include <normal_fragment_maps>', low ? '#include <normal_fragment_maps>' : DETAIL).replace('#include <opaque_fragment>', 'float far=smoothstep(6.,22.,length(vViewPosition)); outgoingLight*=1.+.22*far; float rm=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.-far); outgoingLight+=rimC*rm*(.26+.30*max(vF.z,0.))+diffuseColor.rgb*vF.w*.95;\n#include <opaque_fragment>'); } });
-    const body = q.b = new THREE.Mesh(b.b, m); body.castShadow = body.receiveShadow = true; g.add(body); for (const k in b.at) { const e = q[k] = new THREE.Mesh(b[k], m); e.castShadow = true; e.receiveShadow = k !== 'key'; e.position.copy(b.at[k]); body.add(e); } { const o = WAYS[kind].out ?? .07; q.la.rotation.z = -o; q.ra.rotation.z = o; } scene.add(g);
+    // shadows bend too
+    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = h => { Object.assign(h.uniforms, { mood, gaze, bend, foot }); h.vertexShader = VERT + h.vertexShader.replace('#include <begin_vertex>', FACE); }; dm.customProgramCacheKey = () => 'toyshade';
+    const body = q.b = new THREE.Mesh(b.b, m); body.castShadow = body.receiveShadow = true; g.add(body); for (const k in b.at) { const e = q[k] = new THREE.Mesh(b[k], m); e.castShadow = true; if (k !== 'key' && k !== 'head') e.customDepthMaterial = dm; e.receiveShadow = k !== 'key'; e.position.copy(b.at[k]); body.add(e); } { const o = WAYS[kind].out ?? .07; q.la.rotation.z = -o; q.ra.rotation.z = o; } scene.add(g);
     // a thin line around the whole toy, about two dots wide however far away it is
-    const hull = (o, col, move, z) => { const e = new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, ...o }), k = 'edge' + move + z; e.onBeforeCompile = h => { h.uniforms.edgeC = col; h.uniforms.mood = mood; h.uniforms.gaze = gaze; h.vertexShader = VERT + h.vertexShader.replace('#include <begin_vertex>', FACE).replace('#include <project_vertex>', `vec4 mvPosition=modelViewMatrix*vec4(transformed,1.); mvPosition.xyz+=normalize(normalMatrix*normal)*${move}; gl_Position=projectionMatrix*mvPosition; { vec4 k=projectionMatrix*(mvPosition+vec4(0.,0.,${z},0.)); gl_Position.z=k.z/k.w*gl_Position.w; }`); h.fragmentShader = 'uniform vec3 edgeC;\n' + h.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=edgeC;\n#include <opaque_fragment>'); }; e.customProgramCacheKey = () => k; return e; };
+    const hull = (o, col, move, z) => { const e = new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, ...o }), k = 'edge' + move + z; e.onBeforeCompile = h => { h.uniforms.edgeC = col; h.uniforms.mood = mood; h.uniforms.gaze = gaze; h.uniforms.bend = bend; h.uniforms.foot = foot; h.vertexShader = VERT + h.vertexShader.replace('#include <begin_vertex>', FACE).replace('#include <project_vertex>', `vec4 mvPosition=modelViewMatrix*vec4(transformed,1.); vec3 bn=normal; limb(bn,0.); mvPosition.xyz+=normalize(normalMatrix*bn)*${move}; gl_Position=projectionMatrix*mvPosition; { vec4 k=projectionMatrix*(mvPosition+vec4(0.,0.,${z},0.)); gl_Position.z=k.z/k.w*gl_Position.w; }`); h.fragmentShader = 'uniform vec3 edgeC;\n' + h.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=edgeC;\n#include <opaque_fragment>'); }; e.customProgramCacheKey = () => k; return e; };
     const all = [body, ...Object.keys(b.at).map(k => q[k])], coat = (mt, order = 0) => { const l = all.map(o => { const e = new THREE.Mesh(o.geometry, mt); e.renderOrder = order; o.add(e); return e; }); return { set visible(v) { for (const e of l) e.visible = v; } }; };
     const edge = coat(hull({ side: THREE.BackSide }, look.U.edgeC, 'clamp(-mvPosition.z*.0036,.012,.11)', '-.32'));
-    // whoever has the bomb: a red line that shows through walls, and a faint red shape where something is in the way.
-    // the toy first marks its own dots on the screen, so the line only lands around it, never on top of it
-    const HOT = { value: new THREE.Color('#ff1f1a') }, S1 = { stencilWrite: true, stencilRef: 1 }, xl = coat(hull({ side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.EqualStencilFunc }, HOT, 'clamp(-mvPosition.z*.0076,.035,.28)', '0.'), 21), xf = coat(hull({ transparent: true, opacity: .42, depthWrite: false, depthFunc: THREE.GreaterDepth, ...S1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.IncrementStencilOp }, HOT, '0.', '1.1'), 20);
-    let hot; const heat = v => { if (v === hot) return; hot = v; xl.visible = xf.visible = v; m.stencilWrite = v; m.stencilRef = 1; m.stencilZPass = m.stencilZFail = v ? THREE.ReplaceStencilOp : THREE.KeepStencilOp; rimC.value.copy(v ? HOT.value : rim0); }; heat(false);
+    // highlights. 1: whoever has the bomb, a red line that walls do hide. 2: everyone the holder can pass it to, a yellow line through walls
+    // plus a faint yellow shape where something is in the way. the toy first marks its own dots on the screen, so a line never lands on top of it
+    const HOT = { value: new THREE.Color('#ff1f1a') }, GO = { value: new THREE.Color('#ffd60a') }, W = 'clamp(-mvPosition.z*.0076,.035,.28)', line = { side: THREE.DoubleSide, transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 0, stencilFunc: THREE.EqualStencilFunc };
+    const red = coat(hull(line, HOT, W, '0.'), 21), gold = coat(hull({ ...line, depthTest: false }, GO, W, '0.'), 21), fill = coat(hull({ transparent: true, opacity: .42, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.IncrementStencilOp }, GO, '0.', '1.1'), 20);
+    let mark; const heat = v => { if (v === mark) return; mark = v; red.visible = v === 1; gold.visible = fill.visible = v === 2; m.stencilWrite = !!v; m.stencilRef = v === 1 ? 2 : 1; m.stencilZPass = v ? THREE.ReplaceStencilOp : THREE.KeepStencilOp; m.stencilZFail = v === 2 ? THREE.ReplaceStencilOp : THREE.KeepStencilOp; for (const o of all) o.renderOrder = v === 1 ? 1 : 0; /* the holder is drawn last, so no yellow shape shows through them */ rimC.value.copy(v === 1 ? HOT.value : v ? GO.value : rim0); }; heat(0);
     let blink = 1 + Math.random() * 3, w = { fear: 0, mad: 0, open: 0, joy: 0, x: 0, y: 0 };
     // feelings: fear, mad, open mouth, joy (0 to 1) and where to look (-1 to 1)
     const feel = (dt, f) => { const k = 1 - Math.exp(-dt * 12); for (const e in w) w[e] += ((f[e] || 0) - w[e]) * k; blink -= dt * (1 + w.fear); if (blink < -.16) blink = Math.random() < .2 ? .12 : 1.2 + Math.random() * 3.4; const c = blink < 0 ? Math.sin(-blink / .16 * Math.PI) : 0; mood.value.set(Math.max(c, w.joy * .0), w.fear, Math.min(1, w.open), w.joy); gaze.value.set(w.x, w.y, w.mad); };
-    return { g, parts: q, m, kind, tall: TALL[kind], way: WAYS[kind], turn: 0, edge, heat, feel, ph: 0, sq: 0, tilt: 0, hit: 0, joy: 0 };
+    return { g, parts: q, m, kind, tall: TALL[kind], way: WAYS[kind], turn: 0, edge, heat, feel, bend: bend.value, foot: foot.value, ph: 0, sq: 0, low: 0, stand: 1, tilt: 0, hit: 0, joy: 0 };
   };
 }
