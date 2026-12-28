@@ -86,7 +86,8 @@ import { MAPS, MAP_IDS } from './maps.js';
 import { Match, RULES, FUSES } from './match.js';
 import { Net } from './net.js';
 import { makeKit } from './kit.js';
-import { TOYS, makeToys } from './toys.js';
+import { TOYS as OLD, SLIM, makeToys } from './toys.js';
+const TOYS = new URLSearchParams(location.search).has('newtoys') ? SLIM : OLD;
 import { buildMap } from './room.js';
 import { makeFx } from './fx.js';
 import { makeLook } from './look.js';
@@ -210,7 +211,7 @@ async function start() {
   setWorld(pick); trainT = 0;
   started = true; time = 0; won = false; overT = 0; count = 0; podiumOn = false; stars.forEach(s => { s.got = false; });
   if (cfg.mode === 'free') { lobby(); yaw = 0; say('Find 8 stars', 2.5); }
-  else { myId = 0; live = false; match = new Match({ map: pick, mode: cfg.mode, skill: cfg.skill, fly: cfg, hide: cfg.hide, fuse: cfg.fuse, players: [{ name: 'You', color: '#d8412f', toy: cfg.toy }, ...NAMES.slice(0, +cfg.bots).map(([name, color], i) => ({ name, color, toy: TOYS[(i + 1) % 5][0], bot: true }))] }); cast(match.players); yaw = me.face + Math.PI; camY = me.y; }
+  else { myId = 0; live = false; match = new Match({ map: pick, mode: cfg.mode, skill: cfg.skill, fly: cfg, hide: cfg.hide, fuse: cfg.fuse, players: [{ name: 'You', color: '#d8412f', toy: cfg.toy }, ...NAMES.slice(0, +cfg.bots).map(([name, color], i) => ({ name, color, toy: TOYS[(i + 1) % TOYS.length][0], bot: true }))] }); cast(match.players); yaw = me.face + Math.PI; camY = me.y; }
   pitch = .28; stars.forEach(s => { s.m.visible = !match; }); resume(); board();
 }
 function quit() { net.leave(); try { history.replaceState(null, '', location.pathname); } catch {} halt('home'); started = false; lobby(); stars.forEach(s => { s.got = false; s.m.visible = true; }); $('top').hidden = true; board(); $('say').style.opacity = 0; }
@@ -269,7 +270,7 @@ net = new Net((k, d) => {
   if (k === 'fix' && mine) { if (d.snap) { sync(mine); camY = me.y; } else { mine.o.x -= d.dx; mine.o.y -= d.dy; mine.o.z -= d.dz; } if (d.mode) ui(); }
   if (k === 'ev' && live) heard(d);
 });
-net.toy = cfg.toy; if (!TOYS.some(t => t[0] === cfg.toy)) cfg.toy = net.toy = 'robot';
+net.toy = cfg.toy; if (!TOYS.some(t => t[0] === cfg.toy)) cfg.toy = net.toy = TOYS[0][0];
 $('make').onclick = () => { making = true; busy(true); note('Making your room'); net.open(code4(), myName(), true); };
 $('joinF').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) return note('A room code is four letters.'); busy(true); note('Joining'); net.open(c, myName()); };
 $('rleave').onclick = quit; $('rstart').onclick = () => { ac ??= window.AudioContext ? new AudioContext() : null; ac?.resume?.(); if (!touch) lock(); net.send({ k: 'start' }); };
@@ -386,9 +387,9 @@ function draw(dt) {
     if (f) { a.f.g.position.set(X, Y + Math.sin(now * 9 + X) * .03, Zz); a.f.g.rotation.set(Math.hypot(p.vx, p.vz) * .03, p.face, p.dazed > 0 ? now * 16 : 0); if (a !== mine) seeThrough(a, X, Y + .2, Zz); a.f.wings.forEach((w, i) => { w.rotation.z = Math.sin(now * 75) * .75 * (i ? 1 : -1); }); } else pose(a, X, Y, Zz, dt);
     if (a.tag) { a.tag.visible = !(S.M.grass && a !== mine && a !== itA && !match?.players[actors.indexOf(a)].bare && S.inGrass(p) && Math.hypot(p.x - me.x, p.z - me.z) > 2.5); if (!f) a.tag.material.opacity = 1; }
     if (!f) a.v.heat(a === itA), a.v.edge.visible = a !== mine && a !== itA && a.v.m.opacity > .95 && !(S.M.grass && !match?.players[actors.indexOf(a)]?.bare && S.inGrass(p)); // no line gives away someone hiding in the grass
-    if (a.tag) a.tag.position.set(X, Y + (f ? .95 : a === itA ? 2.55 : 1.62), Zz); { const b = !!match?.players[actors.indexOf(a)]?.bare && a !== mine, l = p.marked > 0; a.halo.visible = l || b; a.halo.position.set(X, Y, Zz); a.halo.children[0].material.color.set(l ? '#ffe14a' : '#ff9a3c'); a.halo.scale.set(1, l ? 1 : .42, 1); if (a.tag) a.tag.material.depthTest = !b; }
-    if (a === itA) { red.visible = true; red.position.set(X, Y + .75, Zz); red.scale.setScalar(3.1 + Math.sin(now * 5) * .25 + p.heat * .9); red.material.opacity = .5 + p.heat * .3;
-      const h = p.heat, o = match.mode === 'potato' ? spud : arrow; o.visible = true; o.position.set(X, Y + (o === spud ? 1.62 : 1.75 + Math.abs(Math.sin(now * 5)) * .25), Zz); if (o === spud) { const j = h * .05; o.position.x += Math.sin(now * 47) * j; o.position.z += Math.cos(now * 53) * j; o.rotation.y = p.face; spud.userData.line.scale.setScalar(1 + Math.max(.035, Math.min(.28, cam.position.distanceTo(o.position) * .0076)) / .42); o.scale.setScalar(1 + h * .3 + Math.sin(now * (5 + h * 25)) * .06 * (h + .2)); spudM.emissiveIntensity = h * .9; spark.scale.setScalar(.7 + Math.random() * .8); spark.rotation.z = Math.random() * 6; if (a.v.hit > 0) { const w = Math.sin((1 - a.v.hit / .32) * Math.PI); o.position.x += Math.sin(p.face) * w; o.position.z += Math.cos(p.face) * w; o.position.y -= w * .55; } } else { o.rotation.set(Math.PI, now * 3, 0); } } }
+    if (a.tag) a.tag.position.set(X, Y + (f ? .95 : a.v.tall + (a === itA ? 2.55 : 1.62)), Zz); { const b = !!match?.players[actors.indexOf(a)]?.bare && a !== mine, l = p.marked > 0; a.halo.visible = l || b; a.halo.position.set(X, Y, Zz); a.halo.children[0].material.color.set(l ? '#ffe14a' : '#ff9a3c'); a.halo.scale.set(1, l ? 1 : .42, 1); if (a.tag) a.tag.material.depthTest = !b; }
+    if (a === itA) { red.visible = true; red.position.set(X, Y + .95, Zz); red.scale.setScalar(2.35 + Math.sin(now * 5) * .12 + p.heat * .25); red.material.opacity = .5 + p.heat * .3;
+      const h = p.heat, o = match.mode === 'potato' ? spud : arrow; o.visible = true; o.position.set(X, Y + a.v.tall + (o === spud ? 1.62 : 1.75 + Math.abs(Math.sin(now * 5)) * .25), Zz); if (o === spud) { const j = h * .05; o.position.x += Math.sin(now * 47) * j; o.position.z += Math.cos(now * 53) * j; o.rotation.y = p.face; spud.userData.line.scale.setScalar(1 + Math.max(.035, Math.min(.28, cam.position.distanceTo(o.position) * .0076)) / .42); o.scale.setScalar(1 + h * .3 + Math.sin(now * (5 + h * 25)) * .06 * (h + .2)); spudM.emissiveIntensity = h * .9; spark.scale.setScalar(.7 + Math.random() * .8); spark.rotation.z = Math.random() * 6; if (a.v.hit > 0) { const w = Math.sin((1 - a.v.hit / .32) * Math.PI); o.position.x += Math.sin(p.face) * w; o.position.z += Math.cos(p.face) * w; o.position.y -= w * .55; } } else { o.rotation.set(Math.PI, now * 3, 0); } } }
   const hot = itA && itA.p.heat > .12 && Math.hypot(itA.p.vx, itA.p.vz) > 3 ? itA : null; if (dt > 0) fx.ribbon(hot, hot?.v.g.position.x, hot?.v.g.position.y, hot?.v.g.position.z, Math.min(.85, hot?.p.heat * 1.1));
   stars.forEach((s, i) => { s.m.rotation.y = now * 2 + i; s.m.position.y = s.y + Math.sin(now * 2.5 + i) * .12; });
   for (const p of puffs) if (p.t > 0) { p.t -= dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = Math.max(0, p.t * 2); p.m.scale.setScalar(.6 + (.45 - p.t) * 3); if (p.t <= 0) p.m.visible = false; }
