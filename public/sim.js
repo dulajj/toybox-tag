@@ -32,15 +32,15 @@ export function mow(p, t) { // squares cut by one swing: a fan in front of the t
 const SIZE = { toy: [.36, 1.15], fly: [.22, .4] };
 export function makePlayer(x, y, z) {
   return { x, y, z, vx: 0, vy: 0, vz: 0, face: Math.PI, mode: 'toy', ground: false, coyote: 0, buf: 0, held: false,
-    wx: 0, wz: 0, wallT: 0, sliding: false, lx: 0, lz: 0, kicks: 0, lock: 0, buzzCd: 0, markCd: 0, marked: 0, it: false, heat: 0, swing: 0, hitCd: 0, aim: 0, dazed: 0, tele: 0, hops: 0, spray: 0, wet: false, ev: '' };
+    wx: 0, wz: 0, wallT: 0, sliding: false, lx: 0, lz: 0, kicks: 0, lock: 0, buzzCd: 0, markCd: 0, marked: 0, it: false, heat: 0, swing: 0, hitCd: 0, aim: 0, dazed: 0, tele: 0, hops: 0, spray: 0, wet: false, ev: '', g: 1, k: 1 }; // g: gravity, k: size (surprise rounds change them)
 }
 export function hitBox(p, x, y, z, skip = 0) {
-  const [r, h] = SIZE[p.mode], e = 1e-4;
+  const K = p.k || 1, r = SIZE[p.mode][0] * K, h = SIZE[p.mode][1] * K, e = 1e-4;
   for (const b of boxes) if (x + r > b.x0 + e && x - r < b.x1 - e && z + r > b.z0 + e && z - r < b.z1 - e && y + h > b.y0 + e && y + skip < b.y1 - e) return b;
   return null;
 }
 function slideXZ(p, ax, d) {
-  const [r] = SIZE[p.mode], z = ax === 'z'; let b, hit = 0; p[ax] += d;
+  const r = SIZE[p.mode][0] * (p.k || 1), z = ax === 'z'; let b, hit = 0; p[ax] += d;
   for (let i = 0; i < 6 && (b = hitBox(p, p.x, p.y, p.z)); i++) {
     if (p.mode === 'toy' && (p.ground || p.vy < 3) && b.y1 - p.y <= T.step && !hitBox(p, p.x, b.y1, p.z)) { p.y = b.y1; continue; }
     p[ax] = d > 0 ? (z ? b.z0 : b.x0) - r : (z ? b.z1 : b.x1) + r; hit = d > 0 ? 1 : -1;
@@ -49,7 +49,7 @@ function slideXZ(p, ax, d) {
   return hit;
 }
 function moveY(p, d) {
-  const [, h] = SIZE[p.mode]; let b, hit = 0; p.y += d;
+  const h = SIZE[p.mode][1] * (p.k || 1); let b, hit = 0; p.y += d;
   for (let i = 0; i < 6 && (b = hitBox(p, p.x, p.y, p.z)); i++) { p.y = d > 0 ? b.y0 - h : b.y1; hit = d > 0 ? 1 : -1; }
   if (hit) p.vy = 0;
   return hit;
@@ -86,7 +86,7 @@ export function step(p, inp, dt = TICK) {
     p.face = Math.atan2(p.vx, p.vz); p.lock = T.kickLock; p.wallT = p.buf = 0; p.ev = 'kick';
   }
   const float = p.wet && deep > .7 && p.vy < 4; // swimming: bob at chest height
-  if (float) p.vy += ((deep - .75) * 7 - p.vy) * Math.min(1, dt * 7); else p.vy = Math.max(-T.maxFall, p.vy - T.gravity * dt);
+  if (float) p.vy += ((deep - .75) * 7 - p.vy) * Math.min(1, dt * 7); else p.vy = Math.max(-T.maxFall, p.vy - T.gravity * (p.g || 1) * dt);
   if (p.sliding && p.vy < -T.slideFall) p.vy = -T.slideFall;
   const was = p.ground, fall = p.vy;
   slideXZ(p, 'x', p.vx * dt); slideXZ(p, 'z', p.vz * dt);

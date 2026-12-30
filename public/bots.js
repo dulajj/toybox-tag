@@ -41,9 +41,9 @@ function follow(b, p) {
 export const brain = () => ({ path: [], st: { t: 0 }, think: 0, rest: 60 + Math.random() * 90, stuck: 0, tgt: null, trick: 200, slot: Math.random() * 6 });
 export function botInput(m, me) {
   const p = me.p, b = me.brain, sk = m.skill; if (p.mode === 'fly') return flyInput(m, me);
-  const it = m.itPlayer(); if (b.nav !== N) { b.nav = N; b.path = []; b.think = 0; } let out = NO; const settled = p.ground || !b.path.length; b.think--;
+  const it = p.it ? me : m.threat(p); if (b.nav !== N) { b.nav = N; b.path = []; b.think = 0; } let out = NO; const settled = p.ground || !b.path.length; b.think--;
   if (it === me) {
-    const ok = m.players.filter(o => o.alive && o !== me && m.canTag(o)); if (!ok.length) return NO;
+    const ok = m.players.filter(o => o.alive && o !== me && m.canTag(o, me)); if (!ok.length) return NO;
     if (b.think <= 0 && settled) { b.think = sk.think * .6; const f = flood(nearest(p)); let bd = 1e9; for (const o of ok) { const c = f.D[nearest(o.p)] + (o === b.tgt ? -25 : 0) + Math.hypot(o.p.x - p.x, o.p.y - p.y, o.p.z - p.z) * 2; if (c < bd) { bd = c; b.tgt = o; } } b.path = route(f, nearest(b.tgt.p)); b.st = { t: 0 }; }
     const o = b.tgt && ok.includes(b.tgt) ? b.tgt : ok[0], dx = o.p.x - p.x, dz = o.p.z - p.z, d = Math.hypot(dx, dz), dy = o.p.y - p.y;
     if (d < 7 && Math.abs(dy) < 2.2 && (p.ground || !b.path[0]?.[1]) && rayDist({ x: p.x, y: p.y + .6, z: p.z }, { x: dx / (d || 1), y: 0, z: dz / (d || 1) }, d, .1) >= d - .01) {
