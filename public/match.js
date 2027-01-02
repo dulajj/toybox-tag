@@ -9,10 +9,15 @@ export const TWISTS = { low: ['Low gravity', 'Jump high and float down'], twins:
 export const EMOTES = ['HA HA!', 'HI!', 'DANCE!', 'NYAH NYAH!'], ROUNDS = [1, 3, 5], PTS = [5, 3, 2, 1], LOW = .45, TINY = .55;
 // several rounds with points: the most points at the end wins
 export class Series {
-  constructor({ rounds = 1, twist = false, mode }) { Object.assign(this, { of: ROUNDS.includes(+rounds) ? +rounds : 1, on: !!twist, mode, n: 0, bag: [], P: {} }); }
+  constructor({ rounds = 1, twist = false, mix = true, mode }) { Object.assign(this, { mix: mix !== false, been: [], of: ROUNDS.includes(+rounds) ? +rounds : 1, on: !!twist, mode, n: 0, bag: [], P: {} }); }
   // every twist comes up once before any comes back
   next(count) { this.n++; if (!this.on) return ''; const can = k => this.mode === 'potato' ? k !== 'twins' || count > 3 : ['low', 'dark', 'tiny'].includes(k);
     if (!this.bag.some(can)) { const last = this.last; this.bag = Object.keys(TWISTS).filter(k => k !== last); } const l = this.bag.filter(can), t = l[Math.random() * l.length | 0]; this.bag = this.bag.filter(k => k !== t); return this.last = t; }
+  // where to play. Round one: the picked map, or the one with the most votes. After that a map nobody has seen this match (the next most voted first), or the same one all match
+  place(ids, pick, votes = {}) {
+    if (this.been.length && !this.mix) return this.been[0]; if (this.been.length >= ids.length) this.been = [this.been.at(-1)];
+    const l = ids.filter(k => !this.been.includes(k)), top = Math.max(0, ...l.map(k => votes[k] || 0)), best = top && top >= (votes.random || 0) ? l.filter(k => votes[k] === top) : l, m = !this.been.length && ids.includes(pick) ? pick : best[Math.random() * best.length | 0]; this.been.push(m); return m;
+  }
   of1(sid) { return this.P[sid] ??= { pts: 0, wins: 0, rank: 9 }; }
   score(players) { for (const o of players) { const q = this.of1(o.sid); q.add = PTS[o.rank - 1] || 0; q.pts += q.add; q.wins += o.rank === 1 ? 1 : 0; q.rank = o.rank; } return this.rows(players); }
   // best first; equal points: more round wins, then the better last round

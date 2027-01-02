@@ -11,7 +11,7 @@ const TOYS = ['sprocket', 'pirate', 'knight', 'diver', 'magician', 'dancer'], to
 const num = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0, r2 = v => Math.round(v * 100) / 100;
 export const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 12) || 'Toy';
 export class RoomCore {
-  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal', buzz: true, spot: true, map: 'bedroom', pick: 'host', hide: true, red: true, gold: true, pov: false, fuse: 0, rounds: 5, twist: true, emo: true, hot: true, back: true }; this.onStart = null; this.onRound = null; // called with everyone's numbers after each round
+  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal', buzz: true, spot: true, map: 'bedroom', pick: 'host', hide: true, red: true, gold: true, pov: false, fuse: 0, rounds: 5, twist: true, emo: true, hot: true, back: true, mix: true }; this.onStart = null; this.onRound = null; // called with everyone's numbers after each round
      this.m = null; this.ser = null; this.rid = 0; this.n = 0; this.tmr = null; this.idle = null; this.uid = 0; }
   // conn: { send(text), close() }. Returns the member, or null if refused.
   join(conn, { key, name, create, toy, me, dev }) {
@@ -31,7 +31,7 @@ export class RoomCore {
   lobby() { for (const u of this.mem.values()) u.conn?.send(JSON.stringify({ k: 'room', code: this.code, cfg: this.cfg, you: u.uid, host: this.mem.get(this.host)?.uid, live: !!this.m, votes: this.votes(), mine: u.vote || null, who: [...this.mem.values()].map(q => ({ id: q.uid, name: q.name, color: q.color, on: !!q.conn })) })); }
   votes() { const v = {}; for (const u of this.mem.values()) if (u.conn && u.vote) v[u.vote] = (v[u.vote] || 0) + 1; return v; }
   // host's pick or the most votes; ties, "random" and no votes are settled by chance
-  chooseMap() { const any = l => l[Math.random() * l.length | 0]; let m = this.cfg.map; if (this.cfg.pick === 'vote') { const v = this.votes(), top = Math.max(0, ...Object.values(v)); m = top ? any(Object.keys(v).filter(k => v[k] === top)) : 'random'; } return MAP_IDS.includes(m) ? m : any(MAP_IDS); }
+  chooseMap() { const v = this.cfg.pick === 'vote'; return this.ser.place(MAP_IDS, v ? '' : this.cfg.map, v ? this.votes() : {}); }
   msg(u, text) {
     if (text.length > 1500) return; let d; try { d = JSON.parse(text); } catch { return; } if (!d || typeof d !== 'object') return; u.seen = this.clock();
     if (d.k === 'i' && Array.isArray(d.a) && Number.isInteger(d.s)) { if (d.g !== u.g) return; u.quiet = 0; d.a.slice(0, 12).forEach((v, i) => { const s = d.s + i; if (!Array.isArray(v) || s <= (u.q.at(-1)?.s ?? u.ack)) return; let x = num(v[0]), y = num(v[1]), z = num(v[2]); const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; } u.q.push({ s, x, y, z, jump: !!v[3], hit: !!v[4], aim: Number.isFinite(v[5]) ? v[5] : 0 }); }); return; }
@@ -44,7 +44,7 @@ export class RoomCore {
     if (u.key !== this.host) return;
     if (d.k === 'end') { if (this.m) { this.stop(); this.all({ k: 'fin' }); this.lobby(); } return; }
     if (this.m && (this.m.phase !== 'over' || !this.ser.done)) return;
-    if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; if (MAP_IDS.includes(c.map) || c.map === 'random') this.cfg.map = c.map; if (ROUNDS.includes(c.rounds)) this.cfg.rounds = c.rounds; if (FUSES.includes(c.fuse)) this.cfg.fuse = c.fuse; if (['host', 'vote'].includes(c.pick)) this.cfg.pick = c.pick; for (const k of ['buzz', 'spot', 'hide', 'red', 'gold', 'pov', 'twist', 'emo', 'hot', 'back']) if (typeof c[k] === 'boolean') this.cfg[k] = c[k]; this.lobby(); }
+    if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; if (MAP_IDS.includes(c.map) || c.map === 'random') this.cfg.map = c.map; if (ROUNDS.includes(c.rounds)) this.cfg.rounds = c.rounds; if (FUSES.includes(c.fuse)) this.cfg.fuse = c.fuse; if (['host', 'vote'].includes(c.pick)) this.cfg.pick = c.pick; for (const k of ['buzz', 'spot', 'hide', 'red', 'gold', 'pov', 'twist', 'emo', 'hot', 'back', 'mix']) if (typeof c[k] === 'boolean') this.cfg[k] = c[k]; this.lobby(); }
     if (d.k === 'start') this.start();
   }
   start() { this.ser = new Series(this.cfg); this.plan = null; this.round(); if (!this.m) return; const on = [...this.mem.values()].filter(u => u.pid >= 0); if (!on.some(u => u.dev)) this.onStart?.({ names: on.map(u => u.name), bots: this.m.players.length - on.length, mode: this.m.mode, map: this.m.map, rounds: this.ser.of }); } // the developer's own games stay quiet
