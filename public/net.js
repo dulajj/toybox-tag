@@ -5,11 +5,13 @@ const hex = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toS
 const store = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} return null; };
 // your own secret id for the leaderboard: stays in this browser
 export const mine = () => { let v = ''; try { v = localStorage.getItem('toytag-id') || ''; if (!/^[0-9a-f]{24}$/.test(v)) localStorage.setItem('toytag-id', v = hex()); } catch {} return v; };
+// the developer's own browsers: open the game once with ?dev=1 and games from there send no message (?dev=0 undoes it)
+export const isDev = () => { try { return localStorage.getItem('toytag-dev') === '1'; } catch { return false; } };
 export class Net {
   constructor(on) { this.on = on; this.key = store('tt-key') || hex(); this.me = mine(); store('tt-key', this.key); this.err = { x: 0, y: 0, z: 0 }; this.ping = 0; this.wipe(); }
   wipe() { this.seq = 0; this.pend = []; this.out = []; this.snaps = []; this.off = null; this.m = null; this.jit = .03; this.delay = .1; }
   open(room, name, create) {
-    this.shut(); this.room = room; this.name = name; this.want = true; const q = new URLSearchParams({ room, key: this.key, me: this.me, name, toy: this.toy || 'sprocket', create: create ? 1 : 0 });
+    this.shut(); this.room = room; this.name = name; this.want = true; const q = new URLSearchParams({ room, key: this.key, me: this.me, dev: isDev() ? 1 : 0, name, toy: this.toy || 'sprocket', create: create ? 1 : 0 });
     const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/live?${q}`);
     ws.onmessage = e => { if (this.ws === ws) this.got(JSON.parse(e.data)); };
     ws.onopen = () => { clearInterval(this.beat); const b = () => this.send({ k: 'p', t: performance.now(), r: Math.round(this.ping), d: Math.round(this.delay * 1000) }); b(); this.beat = setInterval(b, 2000); };

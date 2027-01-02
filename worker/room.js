@@ -11,15 +11,15 @@ const TOYS = ['sprocket', 'pirate', 'knight', 'diver', 'magician', 'dancer'], to
 const num = v => Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0, r2 = v => Math.round(v * 100) / 100;
 export const cleanName = s => (typeof s === 'string' ? s : '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, 12) || 'Toy';
 export class RoomCore {
-  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal', buzz: true, spot: true, map: 'bedroom', pick: 'host', hide: true, red: true, gold: true, pov: false, fuse: 0, rounds: 5, twist: true, emo: true, hot: true, back: true }; this.onRound = null; // called with everyone's numbers after each round
+  constructor(code, clock = () => Date.now()) { this.code = code; this.clock = clock; this.mem = new Map(); this.host = null; this.cfg = { mode: 'potato', bots: 2, skill: 'normal', buzz: true, spot: true, map: 'bedroom', pick: 'host', hide: true, red: true, gold: true, pov: false, fuse: 0, rounds: 5, twist: true, emo: true, hot: true, back: true }; this.onStart = null; this.onRound = null; // called with everyone's numbers after each round
      this.m = null; this.ser = null; this.rid = 0; this.n = 0; this.tmr = null; this.idle = null; this.uid = 0; }
   // conn: { send(text), close() }. Returns the member, or null if refused.
-  join(conn, { key, name, create, toy, me }) {
+  join(conn, { key, name, create, toy, me, dev }) {
     let u = this.mem.get(key); const say = o => conn.send(JSON.stringify(o));
     if (!u) { if (create && this.mem.size) { say({ k: 'no', why: 'taken' }); return null; } if (!create && !this.mem.size) { say({ k: 'no', why: 'none' }); return null; } if (this.mem.size >= MAX) { say({ k: 'no', why: 'full' }); return null; }
       const used = [...this.mem.values()].map(q => q.color); u = { key, uid: ++this.uid, name: cleanName(name), toy: toyOf(toy), color: COLORS.find(c => !used.includes(c)), pid: -1 }; this.mem.set(key, u); this.host ??= key;
     } else if (u.conn && u.conn !== conn) u.conn.close();
-    u.me = isId(me) ? me : ''; Object.assign(u, { conn, q: [], ack: 0, seen: this.clock(), quiet: 0, bank: 0, rtt: 80, view: 100 }); const o = this.m?.players[u.pid]; if (o) o.bot = false;
+    u.me = isId(me) ? me : ''; u.dev = dev === '1'; Object.assign(u, { conn, q: [], ack: 0, seen: this.clock(), quiet: 0, bank: 0, rtt: 80, view: 100 }); const o = this.m?.players[u.pid]; if (o) o.bot = false;
     this.idle ??= setInterval(() => this.sweep(), 5000); this.lobby(); if (this.m) { this.go(u); if (this.last) say(this.last); } return u;
   }
   leave(u, conn, forGood) { if (u.conn !== conn) return; u.conn = null; u.gone = this.clock(); const o = this.m?.players[u.pid]; if (o && o.bot === false) { o.bot = true; o.brain = brain(); }
@@ -47,7 +47,7 @@ export class RoomCore {
     if (d.k === 'set') { const c = d.cfg || {}; if (['potato', 'tag'].includes(c.mode)) this.cfg.mode = c.mode; if ([0, 2, 4, 6].includes(c.bots)) this.cfg.bots = c.bots; if (['easy', 'normal', 'hard'].includes(c.skill)) this.cfg.skill = c.skill; if (MAP_IDS.includes(c.map) || c.map === 'random') this.cfg.map = c.map; if (ROUNDS.includes(c.rounds)) this.cfg.rounds = c.rounds; if (FUSES.includes(c.fuse)) this.cfg.fuse = c.fuse; if (['host', 'vote'].includes(c.pick)) this.cfg.pick = c.pick; for (const k of ['buzz', 'spot', 'hide', 'red', 'gold', 'pov', 'twist', 'emo', 'hot', 'back']) if (typeof c[k] === 'boolean') this.cfg[k] = c[k]; this.lobby(); }
     if (d.k === 'start') this.start();
   }
-  start() { this.ser = new Series(this.cfg); this.plan = null; this.round(); }
+  start() { this.ser = new Series(this.cfg); this.plan = null; this.round(); if (!this.m) return; const on = [...this.mem.values()].filter(u => u.pid >= 0); if (!on.some(u => u.dev)) this.onStart?.({ names: on.map(u => u.name), bots: this.m.players.length - on.length, mode: this.m.mode, map: this.m.map, rounds: this.ser.of }); } // the developer's own games stay quiet
   // one round of the match. plan: the map and twist already shown on the scoreboard
   round() {
     const on = [...this.mem.values()].filter(u => u.conn), bots = Math.min(this.cfg.bots, MAX - on.length); if (on.length + bots < 2) { const was = this.m; this.stop(); if (was) { this.all({ k: 'fin' }); this.lobby(); } return; }
