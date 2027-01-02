@@ -6,7 +6,7 @@ import tub from '../public/nav/tub.json';
 import yard from '../public/nav/yard.json';
 import { setNav } from '../public/bots.js';
 import { RoomCore, cleanName } from './room.js';
-import { Teller, discord, online, solo } from './tell.js';
+import { Teller, discord, online, solo, visit } from './tell.js';
 import { BoardCore, isId } from './board.js';
 for (const [id, n] of Object.entries({ bedroom, kitchen, tub, yard })) setNav(id, n);
 const HINTS = { a: 'apac', n: 'apac-ne', m: 'me' }; // for comparing server locations
@@ -14,9 +14,9 @@ const RATE = 60; // messages a second per player
 export default {
   async fetch(req, env) {
     const url = new URL(req.url); if (url.pathname === '/health') return Response.json({ ok: true });
-    if (url.pathname === '/played') { // someone started a game against bots
-      let o = '', t = null; try { o = new URL(req.headers.get('Origin')).host; } catch {} if (req.method !== 'POST' || o !== url.host) return new Response('Forbidden', { status: 403 }); try { const b = await req.text(); t = b.length < 300 ? solo(JSON.parse(b), cleanName) : null; } catch {}
-      if (!t) return new Response('Bad request', { status: 400 }); await env.BOARD.get(env.BOARD.idFromName('all'), { locationHint: 'apac-se' }).tell(t, true).catch(e => console.error('not told', e.message)); return new Response(null, { status: 204 });
+    if (url.pathname === '/played') { // someone opened the page or started a game against bots
+      let o = '', t = null, kind = 'solo'; try { o = new URL(req.headers.get('Origin')).host; } catch {} if (req.method !== 'POST' || o !== url.host) return new Response('Forbidden', { status: 403 }); try { const b = await req.text(); if (b.length < 300) { const d = JSON.parse(b); t = visit(d, cleanName); if (t) kind = 'visit'; else t = solo(d, cleanName); } } catch {}
+      if (!t) return new Response('Bad request', { status: 400 }); await env.BOARD.get(env.BOARD.idFromName('all'), { locationHint: 'apac-se' }).tell(t, kind).catch(e => console.error('not told', e.message)); return new Response(null, { status: 204 });
     }
     if (url.pathname === '/stats') { // the leaderboard: you and the people you have played with
       let o = '', b = null; try { o = new URL(req.headers.get('Origin')).host; } catch {} if (req.method !== 'POST' || o !== url.host) return new Response('Forbidden', { status: 403 }); try { const t = await req.text(); b = t.length < 200 ? JSON.parse(t) : null; } catch {}
@@ -44,7 +44,7 @@ export class Room extends DurableObject {
 // every player's numbers, kept in this object's own small database
 export class Board extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.core = new BoardCore((q, ...v) => ctx.storage.sql.exec(q, ...v).toArray()); }
-  tell(text, isSolo) { this.teller ??= new Teller(t => discord(this.env.DISCORD_WEBHOOK, t)); return this.teller.say(text, isSolo); }
+  tell(text, kind) { this.teller ??= new Teller(t => discord(this.env.DISCORD_WEBHOOK, t)); return this.teller.say(text, kind); }
   save(rows) { this.core.save(rows); }
   top(id) { return this.core.top(id); }
 }
