@@ -1,0 +1,8 @@
+# in the page: a knocked-out player nudges someone, that toy blows up, the player is a toy again; then the hot floor throws them
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']); g=b.new_page(viewport={'width':900,'height':480}); g.set_default_timeout(90000); g.on('pageerror',lambda e:print('ERR',e))
+    g.add_init_script("const q=requestAnimationFrame;let n=0;window.requestAnimationFrame=f=>n++<2?q(f):0"); g.goto('http://localhost:3111/'); g.wait_for_function("!document.getElementById('go').disabled",polling=300); g.click('#tab [data-v=solo]'); g.click('#go'); g.wait_for_function("__t.match&&__t.match.phase==='count'",polling=200)
+    print(g.evaluate("""()=>{const T=__t,M=T.match,L=M.players,out=[],S=()=>document.getElementById('say').textContent;T.R.render=()=>{};M.twist='';M.phase='play';L.slice(1).forEach(o=>{o.bot=false});
+      M.give(L[0]);M.fuseMax=20;M.fuse=.05;for(let i=0;i<6;i++){T.tick();T.draw(1/60)}out.push(['fly',T.me.mode,S()]);M.phase='play';M.give(L[1]);M.fuseMax=20;M.fuse=1;Object.assign(T.me,{x:L[1].p.x+1,y:L[1].p.y+.6,z:L[1].p.z,buzzCd:0});M.trick(L[0],'buzz');for(let i=0;i<70;i++){T.tick();T.draw(1/60)}out.push(['back',T.me.mode,L[0].alive,S()]);
+      M.phase='play';M.give(L[2]);M.fuse=M.fuseMax=90;Object.assign(L[2].p,{x:-18,z:-12});Object.assign(T.me,{x:6,y:0,z:8});let hot='';for(let i=0;i<620;i++){T.tick();if(i%6==0)T.draw(.1);const h=document.getElementById('hide');if(!hot&&h.className==='hot')hot=h.textContent+' at '+(i/60).toFixed(1);if(S().startsWith('Too hot')){out.push([hot,S(),(i/60).toFixed(1)]);break}}return out}"""))

@@ -18,3 +18,7 @@ export function makeKit(THREE) {
   }
   return { mat, mesh, tex, roundBox, bake };
 }
+// shared by every map. dark: how bright hand-made surfaces are in a dark round, cut: loose cloth closer than this is not drawn (it would block the view),
+// swim: up to 8 swimmers as x, y, z, on. The water is clear around them
+export const view = { dark: { value: 1 }, cut: { value: 0 }, swim: { value: new Float32Array(32) } };
+export const loose = h => { h.uniforms.cutK = view.cut; h.fragmentShader = 'uniform float cutK;\n' + h.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if(vViewPosition.z<cutK) discard;'); };

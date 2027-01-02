@@ -57,7 +57,7 @@ export function botInput(m, me) {
         for (let i = 0; i < g.D.length; i++) if (g.D[i] < 190) { const s = Math.min(f.D[i], 330) + .6 * Math.min(120, f.D[i] - g.D[i]) - .35 * g.D[i] + Math.random() * sk.slip * 2; if (s > bs) { bs = s; bi = i; } }
         b.path = route(g, bi); b.st = { t: 0 }; }
       out = follow(b, p);
-    } else { if (b.path.length) out = follow(b, p); else if (--b.rest < 0 && p.ground) { b.rest = 40 + Math.random() * 130; const g = flood(here), c = []; g.D.forEach((d, i) => { if (d > 30 && d < 200 && f.D[i] > 150) c.push(i); }); if (c.length) b.path = route(g, c[Math.random() * c.length | 0]); b.st = { t: 0 }; } }
+    } else { if (b.path.length) out = follow(b, p); else if ((--b.rest < 0 || me.hot > .1) && p.ground) { b.rest = 40 + Math.random() * 130; const g = flood(here), c = []; g.D.forEach((d, i) => { if (d > (me.hot ? 75 : 30) && d < 200 && f.D[i] > 150) c.push(i); }); if (c.length) b.path = route(g, c[Math.random() * c.length | 0]); b.st = { t: 0 }; } }
   }
   if (it !== me && !p.hitCd && !m.waiting) for (const f of m.players) if (f.p.mode === 'fly' && !f.p.dazed && Math.hypot(f.p.x - p.x, f.p.z - p.z) < 1.9 && Math.abs(f.p.y - p.y - .5) < 1.6 && Math.random() < sk.hit * .3) out = { ...out, hit: true, aim: Math.atan2(f.p.x - p.x, f.p.z - p.z) };
   const air = !p.ground && b.path[0]?.[1], s = air ? 1 : sk.speed; return { ...out, x: out.x * s, z: out.z * s };

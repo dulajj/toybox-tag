@@ -1,5 +1,6 @@
 // The little things that make each map feel lived in. All of it is for looks only: nothing here can be bumped into,
 // so everything sits flat on the floor, on a wall, or out of reach.
+import { loose } from './kit.js';
 export function decorate(id, C) {
   const { THREE, low, rnd, add, still, plane, deco, glow, glowT, dot, word, RX, RZ, RH, mat, mesh, tex, roundBox, pic, M, STEEL, letterT, live, time } = C;
   const turn = (o, r) => { o.rotation.set(...r); return o; };
@@ -9,7 +10,7 @@ export function decorate(id, C) {
   // many copies of one small thing, drawn in a single step
   const many = (g, m, n, fn, shadow = false) => { const i = new THREE.InstancedMesh(g, m, n); let c = 0; for (let k = 0; k < n; k++) { O.position.set(0, 0, 0); O.rotation.set(0, 0, 0); O.scale.set(1, 1, 1); const t = fn(k, O); if (t === false) continue; O.updateMatrix(); i.setMatrixAt(c, O.matrix); if (t) i.setColorAt(c, col.set(t)); c++; } i.count = c; i.castShadow = shadow; i.receiveShadow = true; i.frustumCulled = false; return add(i); };
   // cloth that hangs from its top edge and moves in the air
-  const cloth = (o, amp = .22, sp = 1.3) => { const m = new THREE.MeshStandardMaterial({ side: 2, roughness: .95, ...o }); m.userData.keep = 1; m.onBeforeCompile = h => { h.uniforms.wt = time; h.vertexShader = 'uniform float wt;\n' + h.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n { float k=1.-uv.y; float a=wt*${sp.toFixed(2)}+position.x*.7+position.z*.7; transformed+=normal*(sin(a)+.5*sin(a*2.3+position.y*1.4))*${amp.toFixed(3)}*k*k; }`); }; m.customProgramCacheKey = () => 'c' + amp + sp; return m; };
+  const cloth = (o, amp = .22, sp = 1.3) => { const m = new THREE.MeshStandardMaterial({ side: 2, roughness: .95, ...o }); m.userData.keep = 1; m.onBeforeCompile = h => { loose(h); h.uniforms.wt = time; h.vertexShader = 'uniform float wt;\n' + h.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n { float k=1.-uv.y; float a=wt*${sp.toFixed(2)}+position.x*.7+position.z*.7; transformed+=normal*(sin(a)+.5*sin(a*2.3+position.y*1.4))*${amp.toFixed(3)}*k*k; }`); }; m.customProgramCacheKey = () => 'c' + amp + sp; return m; };
   const sheet = (w, h, m, x, y, z, ry, fold = 0, n = 14) => { const g = new THREE.PlaneGeometry(w, h, n, 6); if (fold) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 7) * fold); g.computeVertexNormals(); } const e = mesh(g, m, x, y, z); e.rotation.y = ry; return still(e); };
   const frame = (draw, w, h, x, y, z, ry, c = '#8a4f28') => put([x, y, z], ry, box(w + .4, h + .4, .16, c, 0, 0, 0, { roughness: .4 }), Object.assign(mesh(new THREE.PlaneGeometry(w, h), pic(tex(256, Math.round(256 * h / w), draw), { roughness: .6 }), 0, 0, .1), { castShadow: false }));
   const paper = (draw, w, h, x, z, r, y = .03) => { const p = plane(w, h, pic(tex(192, Math.round(192 * h / w), draw), { roughness: .9 }), x, y, z, -Math.PI / 2); p.rotation.z = r; return p; };

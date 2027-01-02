@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "build": { "command": "node tools/stamp.mjs", "watch_dir": "public" },
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/live", "/health"] },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/live", "/health", "/stats"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "BOARD", "class_name": "Board" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Board"] }]
 }
